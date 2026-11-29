@@ -13,7 +13,8 @@
   4. Results view: opening results adds a history step, so the phone's Back button returns to the
      catalogue instead of closing the app. The "Back" button calls history.back().
   5. AI server: the page connects by itself when its address ends in ?server=<tunnel URL>
-     (from the QR code in Colab), and reconnects to the last URL when the app opens.
+     (from the QR code in Colab), retrying for about 15 s because a new tunnel can take a few seconds
+     to reach, and reconnects to the last URL when the app opens.
      Once connected on a phone, the URL box hides; tap "AI online" to show it again.
   6. Last lines: register sw.js (only when the page is on a website, not double-clicked).
   Everything else (CATALOGUE_CSV, RULES, COMPUTED, CARD, card(), search, CSS) is untouched.
@@ -605,10 +606,22 @@ async function connectTo(url, { quiet = false } = {}) {
     try { localStorage.setItem("ollama_url", url.trim()); } catch (e) {}
     $("status").textContent = "AI online"; $("status").className = "good";
     document.body.classList.add("online"); document.body.classList.remove("show-server");
+    return true;
   } catch (error) {
     $("status").textContent = "AI offline"; $("status").className = "bad";
     document.body.classList.remove("online");
     if (!quiet) alert(AI.explain(error));
+    return false;
+  }
+}
+
+// A new tunnel can take a few seconds before a phone can reach it, so the QR link tries 4 times, 5 s apart.
+// Its address is saved straight away: it is the newest one, even if it isn't reachable yet.
+async function connectFromLink(url) {
+  try { localStorage.setItem("ollama_url", url.trim()); } catch (e) {}
+  for (let attempt = 1; attempt <= 4; attempt++) {
+    if (await connectTo(url, { quiet: attempt < 4 })) return;
+    if (attempt < 4) { $("status").textContent = "Retrying…"; await new Promise((wait) => setTimeout(wait, 5000)); }
   }
 }
 $("connect").onclick = () => connectTo($("url").value);
@@ -618,7 +631,7 @@ const fromLink = new URLSearchParams(location.search).get("server");
 let lastURL = "";
 try { lastURL = localStorage.getItem("ollama_url") || ""; } catch (e) {}
 $("url").value = fromLink || lastURL;
-if (fromLink) { history.replaceState(null, "", location.pathname); connectTo(fromLink); }
+if (fromLink) { history.replaceState(null, "", location.pathname); connectFromLink(fromLink); }
 else if (lastURL) connectTo(lastURL, { quiet: true });
 
 // PWA 6: the service worker makes the app installable and lets it open offline
