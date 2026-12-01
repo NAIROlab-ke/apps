@@ -1,0 +1,2164 @@
+<!DOCTYPE html>
+<!--
+  WORLD KITCHEN V3 · NAIROlab Text-to-SQL & Chef Recipe Platform
+  - Built-in Smart Chef AI (works immediately for all users without needing a Colab URL) + optional Colab/Ollama server override.
+  - Extensive Famous Chef recipes ("Dish - Chef Name") across Food, Beverage, Snacks, and Cakes & Pastries + sub-categories.
+  - Community recipes ("Dish - added by User") with Modify, Delete, Public/Private visibility, Ratings, Usage counts, and Comments.
+  - "Ask AI for a Recipe" generator with full un-summarized steps + "DONE USING" decision bar (Save Private / Save Public / Delete).
+
+  PWA VERSION: this is the phone-app (installable) version. It lives in a folder with manifest.json, sw.js,
+  icon-192.png and icon-512.png, and must be named index.html. Search for "PWA" to find each change:
+  PWA 1  <head>: manifest link, theme-color, icon links (theme-color also follows light/dark mode)
+  PWA 2  CSS: one @media (max-width: 600px) block for phones
+  PWA 3  Saved recipes: the storage key includes the page's address, so apps on one website don't overwrite each other
+  PWA 4  Results view: opening results adds a history step so the phone's Back button returns to the catalogue
+  PWA 5  AI tunnel: connects by itself when the address ends in ?server=<tunnel URL> (QR code), retrying for ~15 s
+  PWA 6  Last lines: register sw.js (only when the page is on a website, not double-clicked)
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>World Kitchen · Chef &amp; Community Recipes</title>
+<!-- PWA 1: the app's name, icon and colours, and the colour of the phone's top bar -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0E0F13">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<script src="https://cdn.jsdelivr.net/npm/sql.js@1.10.3/dist/sql-wasm.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #FAF6EE; --panel: #FFFFFF; --panel-2: #F3ECE0; --ink: #241A12; --muted: #6F5F52;
+    --accent: #D2491F; --accent-ink: #FFFFFF; --line: #E6DCCB; --sale: #B3261E; --sky: #1D6FA5; --ok: #2F7D57;
+    --hdr: rgba(250,246,238,.94); --pic1: #FFF3DF; --tagbg: rgba(255,255,255,.9); --glow: rgba(210,73,31,.14);
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0E0F13; --panel: #171922; --panel-2: #1E212C; --ink: #F2F3F5; --muted: #9AA0AE;
+      --accent: #C6FF3D; --accent-ink: #0E0F13; --line: #262936; --sale: #FF5C39; --sky: #38BDF8; --ok: #4ADE80;
+      --hdr: rgba(14,15,19,.92); --pic1: #2B3040; --tagbg: rgba(14,15,19,.85); --glow: rgba(198,255,61,.12);
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0E0F13; --panel: #171922; --panel-2: #1E212C; --ink: #F2F3F5; --muted: #9AA0AE;
+    --accent: #C6FF3D; --accent-ink: #0E0F13; --line: #262936; --sale: #FF5C39; --sky: #38BDF8; --ok: #4ADE80;
+    --hdr: rgba(14,15,19,.92); --pic1: #2B3040; --tagbg: rgba(14,15,19,.85); --glow: rgba(198,255,61,.12);
+    color-scheme: dark;
+  }
+  .btn-theme { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 999px; padding: 7px 12px;
+               cursor: pointer; font-size: 13px; font-weight: 600; white-space: nowrap; }
+  .btn-theme:hover { border-color: var(--accent); }
+  .ai-banner { border: 1.5px solid var(--sky); background: var(--panel-2); border-radius: 12px; padding: 10px 14px; font-size: 14px; margin: 10px 0 14px; line-height: 1.5; }
+  .ai-banner.ok { border-color: var(--ok); } .ai-banner.warn { border-color: var(--sale); } .ai-banner.info { border-color: var(--sky); }
+  .ai-opt { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+  .ai-opt-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }
+  .ai-num { width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); display: inline-flex;
+            align-items: center; justify-content: center; font-weight: 700; font-size: 14px; }
+  .ai-badge { margin-left: auto; font-size: 12px; border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; color: var(--muted); background: var(--panel-2); }
+  .portion-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; background: var(--panel-2); border: 1px solid var(--line); border-radius: 14px; padding: 8px 12px; margin-bottom: 10px; font-size: 14px; }
+  .pc-btn { width: 36px; height: 36px; border-radius: 50%; border: 1.5px solid var(--accent); background: var(--panel); color: var(--accent); font-size: 20px; font-weight: 700; cursor: pointer; line-height: 1; }
+  .pc-val { font: 700 22px "Space Grotesk", sans-serif; min-width: 34px; text-align: center; }
+  .pc-reset { margin-left: auto; background: none; border: none; color: var(--sky); cursor: pointer; font-size: 13px; text-decoration: underline; }
+  .pc-for { color: var(--muted); font-size: 13px; font-weight: 400; }
+  .ing-ul { margin: 0; padding-left: 20px; line-height: 1.7; font-size: 14px; }
+  .style-line { background: var(--panel-2); border-left: 4px solid var(--accent); border-radius: 8px; padding: 8px 12px; margin: 8px 0 4px; font-size: 14px; }
+  .style-note { margin-bottom: 6px; }
+  .ai-notice { border-radius: 10px; padding: 9px 12px; font-size: 13px; margin-bottom: 12px; border: 1.5px solid var(--sky); background: var(--panel); }
+  .ai-notice.ok { border-color: var(--ok); } .ai-notice.warn { border-color: var(--sale); }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: Inter, "Segoe UI", Arial, sans-serif; }
+  button, input, select, textarea { font: inherit; }
+  .hidden { display: none !important; }
+
+  /* Header */
+  header { position: sticky; top: 0; z-index: 10; background: var(--hdr); backdrop-filter: blur(10px);
+           border-bottom: 1px solid var(--line); }
+  .bar { max-width: 1280px; margin: 0 auto; padding: 12px 20px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .logo { font-family: "Space Grotesk", sans-serif; font-weight: 700; font-size: 20px; letter-spacing: .02em; white-space: nowrap; }
+  .logo span { color: var(--accent); }
+  .search { flex: 1; min-width: 210px; display: flex; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 4px; }
+  .search input { flex: 1; background: transparent; border: none; color: var(--ink); padding: 7px 14px; outline: none; }
+  .search button { background: var(--accent); color: var(--accent-ink); border: none; border-radius: 999px; padding: 7px 16px;
+                   font-weight: 600; cursor: pointer; }
+
+  .user-box { display: flex; align-items: center; gap: 6px; background: var(--panel); border: 1px solid var(--line);
+              border-radius: 999px; padding: 4px 12px; font-size: 13px; }
+  .user-box input { width: 105px; background: transparent; border: none; color: var(--accent); font-weight: 600; outline: none; }
+  .btn-add { background: var(--accent); color: var(--accent-ink); border: none; border-radius: 999px; padding: 8px 13px;
+             font-weight: 600; cursor: pointer; font-size: 13px; white-space: nowrap; }
+  .btn-ai { background: var(--panel-2); color: var(--sky); border: 1px solid var(--sky); border-radius: 999px; padding: 8px 13px;
+            font-weight: 600; cursor: pointer; font-size: 13px; white-space: nowrap; }
+  .btn-ai-status { background: var(--panel); color: var(--ok); border: 1px solid var(--line); border-radius: 999px; padding: 7px 12px;
+                   cursor: pointer; font-size: 12px; white-space: nowrap; }
+  .btn-ai-status:hover { border-color: var(--accent); }
+
+  main { max-width: 1280px; margin: 0 auto; padding: 24px 20px; }
+
+  /* Hero */
+  .hero { padding: 22px 0 14px; }
+  .hero h1 { font-family: "Space Grotesk", sans-serif; font-size: clamp(32px, 5.2vw, 54px); line-height: 1.03; margin: 0 0 10px; }
+  .hero h1 em { font-style: normal; color: var(--accent); }
+  .hero p { color: var(--muted); font-size: 16px; margin: 0; max-width: 720px; }
+
+  /* Category Chips */
+  .cat-label { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 16px 0 6px; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+  .chip { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px;
+          cursor: pointer; text-transform: capitalize; font-size: 14px; }
+  .chip.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+  .subchip { background: var(--panel-2); color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px;
+             cursor: pointer; text-transform: capitalize; font-size: 13px; }
+  .subchip.on { background: var(--sky); color: var(--accent-ink); border-color: var(--sky); font-weight: 600; }
+  .count { color: var(--muted); font-size: 14px; margin: 10px 0 14px; }
+
+  /* Cards */
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(265px, 1fr)); gap: 18px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 16px; position: relative;
+          display: flex; flex-direction: column; gap: 6px; cursor: pointer;
+          transition: transform .18s, border-color .18s, box-shadow .18s; }
+  .card:hover { transform: translateY(-4px); border-color: var(--accent); box-shadow: 0 10px 30px var(--glow); }
+  .pic { height: 120px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 60px;
+         background: radial-gradient(circle at 50% 40%, var(--pic1), var(--panel-2) 70%); }
+  .badge { position: absolute; top: 24px; left: 24px; background: var(--accent); color: var(--accent-ink); font-size: 11px; font-weight: 700;
+           border-radius: 999px; padding: 3px 9px; }
+  .badge.private { background: var(--sale); color: #fff; }
+  .badge.community { background: var(--panel-2); color: var(--ink); border: 1px solid var(--line); }
+  .tag { position: absolute; top: 24px; right: 24px; background: var(--tagbg); color: var(--muted); font-size: 11px;
+         border-radius: 999px; padding: 3px 9px; text-transform: capitalize; }
+  .title { font-family: "Space Grotesk", sans-serif; font-weight: 700; font-size: 17px; margin-top: 6px; line-height: 1.25; }
+  .sub { color: var(--muted); font-size: 13px; }
+  .rating-line { display: flex; justify-content: space-between; align-items: center; font-size: 13px; margin-top: 4px; color: var(--accent); font-weight: 600; }
+  .used-count { color: var(--muted); font-weight: 400; }
+  .meta { color: var(--muted); font-size: 12px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+  /* Results */
+  .back { background: transparent; color: var(--ink); border: 1px solid var(--line); border-radius: 999px; padding: 8px 16px;
+          cursor: pointer; margin: 8px 0 18px; }
+  .back:hover { border-color: var(--accent); }
+  .answer { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 12px;
+            padding: 16px 18px; font-size: 16px; line-height: 1.5; margin-bottom: 16px; white-space: pre-wrap; }
+  .timing { color: var(--muted); font-size: 13px; margin: -6px 0 16px; }
+  details { margin-top: 20px; color: var(--muted); }
+  pre { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px; color: var(--ink);
+        white-space: pre-wrap; font-family: Consolas, monospace; font-size: 13px; }
+
+  /* Modal & Forms */
+  .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.76); backdrop-filter: blur(4px);
+                    display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
+  .modal { background: var(--panel); border: 1px solid var(--line); border-radius: 20px; max-width: 740px; width: 100%;
+           max-height: 90vh; overflow-y: auto; padding: 24px; position: relative; }
+  .modal h2 { font-family: "Space Grotesk", sans-serif; margin: 0 0 6px; font-size: 24px; padding-right: 36px; }
+  .close-btn { position: absolute; top: 18px; right: 18px; background: var(--panel-2); color: var(--ink); border: 1px solid var(--line);
+               border-radius: 999px; width: 34px; height: 34px; cursor: pointer; font-weight: 700; }
+  .stats-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 12px 0 18px; }
+  .pill { background: var(--panel-2); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; font-size: 13px; }
+  .btn-use { background: var(--accent); color: var(--accent-ink); border: none; border-radius: 999px; padding: 7px 14px;
+             font-weight: 700; cursor: pointer; font-size: 13px; }
+  .btn-edit { background: var(--panel-2); color: var(--sky); border: 1px solid var(--sky); border-radius: 999px; padding: 7px 14px;
+              font-weight: 600; cursor: pointer; font-size: 13px; }
+  .btn-del { background: rgba(255,92,57,.14); color: var(--sale); border: 1px solid var(--sale); border-radius: 999px; padding: 7px 14px;
+             font-weight: 600; cursor: pointer; font-size: 13px; }
+  .sec-title { font-family: "Space Grotesk", sans-serif; font-size: 16px; margin: 18px 0 8px; color: var(--accent); }
+  .detail-text { color: var(--ink); font-size: 14px; line-height: 1.65; white-space: pre-line; }
+
+  .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; }
+  .field label { font-size: 13px; color: var(--muted); }
+  .field input, .field select, .field textarea { background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px;
+                                                color: var(--ink); padding: 9px 12px; outline: none; }
+  .field textarea { min-height: 92px; resize: vertical; }
+  .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 600px) { .row-2 { grid-template-columns: 1fr; } }
+  .btn-submit { background: var(--accent); color: var(--accent-ink); border: none; border-radius: 999px; padding: 10px 20px;
+                font-weight: 700; cursor: pointer; }
+
+  /* AI Recipe Output & DONE USING Box */
+  .ai-recipe-card { background: var(--panel-2); border: 1px solid var(--line); border-radius: 16px; padding: 18px; margin-top: 16px; }
+  .done-using-bar { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); }
+  .btn-done-using { width: 100%; background: var(--accent); color: var(--accent-ink); border: none; border-radius: 12px;
+                    padding: 13px 18px; font-family: "Space Grotesk", sans-serif; font-weight: 700; font-size: 16px; cursor: pointer; }
+  .decision-panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin-top: 14px;
+                    display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 620px) { .decision-panel { grid-template-columns: 1fr; } }
+  .decision-box { background: var(--panel-2); border: 1px solid var(--line); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+  .decision-box h4 { margin: 0; font-family: "Space Grotesk", sans-serif; font-size: 15px; }
+  .decision-box p { margin: 0; font-size: 13px; color: var(--muted); }
+  .decision-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+  .btn-save-priv { background: var(--panel); color: var(--ink); border: 1px solid var(--sky); border-radius: 999px; padding: 8px 14px;
+                   font-weight: 600; cursor: pointer; font-size: 13px; text-align: center; }
+  .btn-save-pub { background: var(--accent); color: var(--accent-ink); border: none; border-radius: 999px; padding: 8px 14px;
+                  font-weight: 700; cursor: pointer; font-size: 13px; text-align: center; }
+  .btn-discard { background: var(--sale); color: #fff; border: none; border-radius: 999px; padding: 9px 14px;
+                 font-weight: 700; cursor: pointer; font-size: 13px; text-align: center; margin-top: auto; }
+
+  .comment-item { background: var(--panel-2); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; margin-bottom: 10px; }
+  .comment-head { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px; }
+  .comment-author { font-weight: 600; color: var(--accent); }
+  .comment-body { font-size: 14px; color: var(--ink); margin: 0; }
+
+  footer { color: var(--muted); font-size: 13px; text-align: center; padding: 40px 0; }
+
+  /* PWA 2: phones */
+  @media (max-width: 600px) {
+    header { position: static; }
+    .bar { padding: 10px 14px; gap: 8px; }
+    .logo { order: 1; font-size: 18px; margin-right: auto; }
+    .user-box { order: 2; padding: 3px 10px; }
+    .user-box input { width: 78px; font-size: 14px; }
+    .search { order: 3; flex-basis: 100%; min-width: 0; }
+    .search input { min-width: 0; font-size: 16px; }
+    .btn-add, .btn-ai, .btn-ai-status, .btn-theme { order: 4; flex: 1 1 auto; text-align: center; padding: 8px 10px; font-size: 12px; }
+    main { padding: 14px; }
+    .hero { padding: 10px 0 4px; }
+    .hero h1 { font-size: 30px; }
+    .hero p { font-size: 14px; }
+    .cat-label { margin: 12px 0 6px; }
+    .chips { flex-wrap: nowrap; overflow-x: auto; margin: 0 -14px 8px; padding: 0 14px 4px; scrollbar-width: none; }
+    .chips::-webkit-scrollbar { display: none; }
+    .chip, .subchip { flex: 0 0 auto; white-space: nowrap; }
+    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .card { padding: 10px; border-radius: 14px; }
+    .card:hover { transform: none; box-shadow: none; }
+    .pic { height: 90px; font-size: 46px; }
+    .badge { top: 16px; left: 16px; font-size: 10px; }
+    .tag { display: none; }
+    .title { font-size: 14px; }
+    .sub, .meta { font-size: 12px; }
+    .answer { font-size: 15px; padding: 12px 14px; }
+    .modal-backdrop { padding: 0; align-items: flex-end; }
+    .modal { max-height: 94vh; border-radius: 20px 20px 0 0; padding: 18px 16px; }
+    .modal h2 { font-size: 20px; }
+    .field input, .field select, .field textarea { font-size: 16px; }
+    .stats-bar { gap: 8px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="logo">WORLD<span>🍲</span>KITCHEN</div>
+    <div class="search">
+      <input id="question" placeholder="Search dishes, chefs, ingredients, e.g. Gordon Ramsay or milkshake">
+      <button id="ask">Search</button>
+    </div>
+    <div class="user-box" title="Your name controls private recipes and lets you modify or delete recipes you added">
+      <span>👤</span>
+      <input id="activeUser" value="Alex" aria-label="Your name">
+    </div>
+    <button class="btn-add" id="openAddRecipe">+ Add Recipe</button>
+    <button class="btn-ai" id="openAskAi">✨ Ask AI for a Recipe</button>
+    <button class="btn-ai-status" id="openAiSettings" title="See which AI is being used and connect your tunnel">🔵 AI</button>
+    <button class="btn-theme" id="themeBtn" aria-label="Switch between light and dark mode">🌙 Dark</button>
+  </div>
+</header>
+
+<main>
+  <section id="view-catalogue">
+    <div class="hero">
+      <h1>World recipes.<br><em>Famous chefs &amp; community.</em></h1>
+      <p>Explore original recipes from world-famous chefs across <strong>Food</strong>, <strong>Beverage</strong>, <strong>Snacks</strong>, and <strong>Cakes &amp; Pastries</strong>, ask the Chef AI for any custom dish, or publish and manage your own recipes.</p>
+    </div>
+
+    <div class="cat-label">Main Category</div>
+    <div id="mainChips" class="chips"></div>
+
+    <div class="cat-label">Sub-Category</div>
+    <div id="subChips" class="chips"></div>
+
+    <div id="count" class="count"></div>
+    <div id="grid" class="grid"></div>
+  </section>
+
+  <section id="view-results" class="hidden">
+    <button class="back" id="back">← Back to all recipes</button>
+    <div id="answer" class="answer"></div>
+    <div id="timing" class="timing"></div>
+    <details id="thinkBox" class="hidden"><summary>What the AI was thinking</summary><pre id="thinking"></pre></details>
+    <div id="resultGrid" class="grid"></div>
+    <details id="sqlBox" class="hidden"><summary>How the AI found these (the SQL it wrote)</summary><pre id="sql"></pre></details>
+  </section>
+
+  <footer>World Kitchen · NAIROlab Recipe Platform</footer>
+</main>
+
+<!-- Recipe Detail, Modify, Delete, Usage, Rating & Comments Modal -->
+<div id="detailBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+  <div class="modal" id="detailModal">
+    <button class="close-btn" id="closeDetail" aria-label="Close">✕</button>
+    <div id="detailContent"></div>
+  </div>
+</div>
+
+<!-- Add or Modify Recipe Modal -->
+<div id="formBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+  <div class="modal">
+    <button class="close-btn" id="closeForm" aria-label="Close">✕</button>
+    <h2 id="formModalTitle">Add a Recipe</h2>
+    <p class="sub" id="formModalSubtitle">Saved as <strong>[Dish Name] - added by [Your Name]</strong> with complete step-by-step instructions.</p>
+    <form id="recipeForm">
+      <input type="hidden" id="editId">
+      <div class="row-2">
+        <div class="field">
+          <label for="rDish">Dish Name</label>
+          <input id="rDish" required placeholder="e.g. Pilau Rice">
+        </div>
+        <div class="field">
+          <label for="rAuthor">Added By (Your Name)</label>
+          <input id="rAuthor" required placeholder="e.g. Alex">
+        </div>
+      </div>
+      <div class="row-2">
+        <div class="field">
+          <label for="rMainCat">Main Category</label>
+          <select id="rMainCat"></select>
+        </div>
+        <div class="field">
+          <label for="rSubCat">Sub-Category</label>
+          <select id="rSubCat"></select>
+        </div>
+      </div>
+      <div class="row-2">
+        <div class="field">
+          <label for="rVisibility">Visibility</label>
+          <select id="rVisibility">
+            <option value="public">Public (Everyone can see)</option>
+            <option value="private">Private (Only visible to me)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="rEmoji">Emoji Icon</label>
+          <input id="rEmoji" value="🍲" maxlength="4">
+        </div>
+      </div>
+      <div class="field">
+        <label for="rMins">Total Time (minutes)</label>
+        <input id="rMins" type="number" min="1" value="30" required>
+      </div>
+      <div class="field">
+        <label for="rIngredients">Ingredients (with exact amounts)</label>
+        <textarea id="rIngredients" required placeholder="List every ingredient and quantity..."></textarea>
+      </div>
+      <div class="field">
+        <label for="rSteps">Full Step-by-Step Instructions (include exact heat levels like low/medium/high heat and timings)</label>
+        <textarea id="rSteps" required placeholder="Step 1: Set pan over medium heat...&#10;Step 2: Reduce to low heat..."></textarea>
+      </div>
+      <button type="submit" class="btn-submit" id="saveRecipeBtn">Save Recipe</button>
+    </form>
+  </div>
+</div>
+
+<!-- Ask AI for a Recipe Modal (with DONE USING flow) -->
+<div id="askAiBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+  <div class="modal">
+    <button class="close-btn" id="closeAskAi" aria-label="Close">✕</button>
+    <h2>✨ Ask AI for a Recipe</h2>
+    <p class="sub">Ask for any dish, drink, snack, cake, or pastry. The AI will give you the complete, un-summarized steps to cook with—and once you finish cooking, click <strong>DONE USING</strong> to save it for yourself, share it with everyone, or delete it.</p>
+
+    <div id="aiRoute" class="ai-banner info"></div>
+    <form id="askAiForm">
+      <div class="field">
+        <label for="aiPromptInput">What would you like to make?</label>
+        <input id="aiPromptInput" required placeholder="e.g. Caramel popcorn, Oreo milkshake, Swahili chapati, Chocolate fudge cake">
+      </div>
+      <div class="row-2">
+        <div class="field">
+          <label for="aiMainCat">Category</label>
+          <select id="aiMainCat"></select>
+        </div>
+        <div class="field">
+          <label for="aiSubCat">Cuisine / region of the world</label>
+          <select id="aiSubCat"></select>
+        </div>
+      </div>
+      <div class="field">
+        <label for="aiChef">Cook in the style of a famous chef</label>
+        <select id="aiChef"></select>
+        <input id="aiChefOther" class="hidden" style="margin-top:8px;" placeholder="Type the chef’s name">
+      </div>
+      <button type="submit" class="btn-submit" id="askAiSubmitBtn">Generate Recipe</button>
+    </form>
+
+    <div id="aiGeneratedArea" class="hidden"></div>
+  </div>
+</div>
+
+<!-- AI Connection Info & Optional Custom Server Modal -->
+<div id="aiSettingsBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+  <div class="modal">
+    <button class="close-btn" id="closeAiSettings" aria-label="Close">✕</button>
+    <h2>🤖 AI connection</h2>
+    <div id="aiBanner" class="ai-banner info"></div>
+    <p class="sub">The app <strong>always tries option 1 (your tunnel) first</strong>. If it is not working, it tells you clearly and switches to <strong>option 2 (built-in AI)</strong> automatically.</p>
+
+    <div class="ai-opt">
+      <div class="ai-opt-head"><span class="ai-num">1</span><strong>Your tunnel (Colab / Ollama)</strong><span class="ai-badge" id="tunnelBadge">Not set</span></div>
+      <div class="field">
+        <label for="url">Tunnel URL</label>
+        <input id="url" placeholder="https://xxxx.trycloudflare.com">
+      </div>
+      <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+        <button type="button" class="btn-submit" id="connect">Save &amp; test tunnel</button>
+        <label style="font-size:13px; color:var(--muted); display:flex; align-items:center; gap:5px; cursor:pointer;">
+          <input type="checkbox" id="skipTunnel"> Skip tunnel (use built-in AI only)
+        </label>
+        <label style="font-size:13px; color:var(--muted); display:flex; align-items:center; gap:5px; cursor:pointer;">
+          <input type="checkbox" id="think"> 🧠 Think mode (search only)
+        </label>
+      </div>
+      <div class="field" style="margin-top:12px;">
+        <label for="modelSel">Model on your tunnel</label>
+        <select id="modelSel"><option value="qwen3:8b">qwen3:8b (default)</option></select>
+        <p class="sub" style="margin:6px 0 0;">Bigger models write clearly better recipes. In Colab run for example <code>ollama pull qwen3:14b</code>, then press “Save &amp; test tunnel” and pick it here.</p>
+      </div>
+      <label style="font-size:14px; display:flex; align-items:center; gap:6px; cursor:pointer; margin-top:6px;">
+        <input type="checkbox" id="reviewPass" checked> 🔍 Double-check pass: the AI audits its own draft (slower, more accurate)
+      </label>
+      <p class="sub" style="margin:8px 0 0;">A tunnel works when this file is opened from your computer or your own website. It cannot work from a claude.ai link.</p>
+    </div>
+
+    <div class="ai-opt">
+      <div class="ai-opt-head"><span class="ai-num">2</span><strong>Built-in AI (Claude)</strong><span class="ai-badge" id="builtinBadge">Checking…</span></div>
+      <p class="sub" style="margin:0;">No setup. Used automatically when your tunnel is missing or not working. It only works when this page is opened from its claude.ai link.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ═══════════════════════════ NAIROLAB CORE — START ═══════════════════════════ */
+const AI = (() => {
+  let BASE = "";
+  const SQLJS_FILES = "https://cdn.jsdelivr.net/npm/sql.js@1.10.3/dist/";
+  const settings = { chatModel: "qwen3:8b", temperature: 0.2, think: false };
+
+  function isExternalConnected() {
+    return Boolean(BASE);
+  }
+
+  function disconnect() {
+    BASE = "";
+  }
+
+  async function request(path, body) {
+    if (!BASE) throw new Error("External server not connected.");
+    const options = body === undefined ? {} :
+      { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
+    const reply = await fetch(BASE + path, options);
+    if (!reply.ok) throw new Error("HTTP " + reply.status + " from " + path + ": " + (await reply.text()).slice(0, 200));
+    return reply;
+  }
+
+  async function connect(url) {
+    const clean = String(url || "").trim().replace(/\/+$/, "");
+    if (!/^https?:\/\//.test(clean)) throw new Error("The URL must start with https://");
+    BASE = clean;
+    try {
+      const data = await (await request("/api/tags")).json();
+      return data.models.map((m) => m.name);
+    } catch (error) { BASE = ""; throw error; }
+  }
+
+  function cleanUp(text) {
+    return text.replace(/<think>[\s\S]*?(<\/think>|$)/g, "").trim();
+  }
+
+  async function chat(messages, { system, onToken, onThinking, think = settings.think, format, extra } = {}) {
+    const all = system ? [{ role: "system", content: system }, ...messages] : messages;
+    const reply = await request("/api/chat", {
+      model: settings.chatModel, messages: all, stream: true, think: Boolean(think), ...(format ? { format } : {}),
+      options: { temperature: settings.temperature, ...(extra || {}) },
+    });
+    const reader = reply.body.getReader();
+    const decoder = new TextDecoder();
+    let pending = "", text = "", thinking = "";
+    const take = (line) => {
+      if (!line.trim()) return;
+      const chunk = JSON.parse(line);
+      if (chunk.error) throw new Error(chunk.error);
+      const message = chunk.message || {};
+      if (message.thinking) { thinking += message.thinking; if (onThinking) onThinking(thinking); }
+      text += message.content || "";
+      if (message.content && onToken) onToken(cleanUp(text));
+    };
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      pending += decoder.decode(value, { stream: true });
+      const lines = pending.split("\n");
+      pending = lines.pop();
+      lines.forEach(take);
+    }
+    take(pending);
+    return cleanUp(text);
+  }
+
+  const ask = (prompt, options) => chat([{ role: "user", content: prompt }], options);
+
+  function explain(error) {
+    const text = String((error && error.message) || error);
+    if (/Failed to fetch|NetworkError|Load failed|fetch failed/.test(text))
+      return "could not reach the server";
+    if (text.includes("HTTP 403")) return "the server refused the request (403), check OLLAMA_ORIGINS";
+    return text;
+  }
+
+  const sql = {
+    SQL: null, db: null, table: null, columns: [], types: [], numberColumns: [], source: "", computed: {},
+    exampleRows: 0,
+
+    async open(tableName, csvText, { computed = {} } = {}) {
+      this.computed = computed;
+      const source = fingerprint(csvText);
+      return await this.loadCSV(tableName, csvText, source);
+    },
+
+    async loadCSV(tableName, csvText, source = fingerprint(csvText)) {
+      if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(tableName)) throw new Error("Table name: letters, digits and _ only.");
+      if (!this.SQL) this.SQL = await initSqlJs({ locateFile: (file) => SQLJS_FILES + file });
+      const lines = csvText.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      if (lines.length < 2) throw new Error("The CSV needs a header line and at least one row.");
+      const columns = lines[0].split(",").map((c) => c.trim().toLowerCase().replace(/[^a-z0-9_]+/g, "_"));
+      const rows = lines.slice(1).map((l) => l.split(",").map((v) => v.trim()));
+
+      const isNumber = (v) => /^-?\d+(\.\d+)?$/.test(v);
+      const types = columns.map((_, i) => {
+        const values = rows.map((r) => r[i]).filter((v) => v !== "");
+        if (values.length && values.every((v) => /^-?\d+$/.test(v))) return "INTEGER";
+        if (values.length && values.every(isNumber)) return "REAL";
+        return "TEXT";
+      });
+
+      this.db = new this.SQL.Database();
+      this.db.run("CREATE TABLE " + tableName + " (" + columns.map((c, i) => c + " " + types[i]).join(", ") + ")");
+      this.table = tableName;
+      this.source = source;
+      this.columns = columns;
+      this.types = types;
+      this.numberColumns = columns.filter((_, i) => types[i] !== "TEXT");
+      const marks = columns.map(() => "?").join(", ");
+      for (const r of rows) this.db.run("INSERT INTO " + tableName + " (" + columns.join(", ") + ") VALUES (" + marks + ")", this.convert(r));
+      for (const [name, formula] of Object.entries(this.computed)) {
+        this.db.run("ALTER TABLE " + tableName + " ADD COLUMN " + name + " REAL GENERATED ALWAYS AS (" + formula + ") VIRTUAL");
+      }
+      return { columns, rowCount: rows.length };
+    },
+
+    convert(values) {
+      return values.map((value, i) => {
+        const v = String(value ?? "").trim();
+        if (v === "") return null;
+        if (this.types[i] === "TEXT") return v;
+        if (!/^-?\d+(\.\d+)?$/.test(v)) return v;
+        return Number(v);
+      });
+    },
+
+    run(query) {
+      if (!this.db) throw new Error("No table yet. Load a CSV first.");
+      if (!isSingleSelect(query)) throw new Error("Blocked: only a single SELECT query is allowed.");
+      this.db.exec("PRAGMA query_only = 1");
+      try {
+        const result = this.db.exec(query);
+        return result.length ? { columns: result[0].columns, rows: result[0].values } : { columns: [], rows: [] };
+      } finally {
+        this.db.exec("PRAGMA query_only = 0");
+      }
+    },
+
+    describe() {
+      if (!this.db) return "";
+      const schema = this.db.exec("SELECT sql FROM sqlite_master WHERE name = '" + this.table + "'")[0].values[0][0];
+      const lines = [schema, ""];
+      for (const c of this.columns) {
+        if (this.numberColumns.includes(c)) continue;
+        const res = this.db.exec("SELECT DISTINCT " + c + " FROM " + this.table + " WHERE " + c + " IS NOT NULL LIMIT 16");
+        const values = res.length ? res[0].values.map((v) => v[0]) : [];
+        if (values.length && values.length <= 15) lines.push("Values in " + c + ": " + values.sort().join(", "));
+      }
+      return lines.join("\n");
+    },
+
+    async answer(question, { rules = "", onToken, onThinking, wholeRows = false } = {}) {
+      const whole = wholeRows ? "\n- Start the query with SELECT * so every column is returned." : "";
+      if (!this.db) return { sql: "", columns: [], rows: [], answer: "", error: "No table yet." };
+      const reply = await ask(`You write SQLite queries.
+The table:
+${this.describe()}
+
+Rules:
+${rules}
+- Match text with LIKE so capital letters and spelling slips still match.
+- Use only the columns listed in the table above.
+- Only add conditions that the question asks for.
+- Return at most 20 rows.${whole}
+- Reply with ONE SQLite SELECT query and nothing else.
+
+Question: ${question}`, { onThinking });
+      const query = extractSQL(reply);
+      let result;
+      try { result = this.run(query); }
+      catch (error) { return { sql: query, columns: [], rows: [], answer: "", error: String(error.message || error) }; }
+      if (!result.rows.length) return { sql: query, ...result, answer: "No matches.", error: "" };
+      const table = [result.columns.join(" | "), ...result.rows.map((r) => r.join(" | "))].join("\n");
+      const answer = await ask(`Question: ${question}
+Results from the database:
+${table}
+
+Using only these results, answer in 2-3 short, friendly sentences.`, { onToken, think: false });
+      return { sql: query, ...result, answer, error: "" };
+    },
+  };
+
+  function fingerprint(text) {
+    let h = 5381;
+    for (let i = 0; i < text.length; i++) h = ((h * 33) ^ text.charCodeAt(i)) >>> 0;
+    return h.toString(36) + "-" + text.length;
+  }
+
+  function extractSQL(text) {
+    const fenced = text.match(/```(?:sql)?\s*([\s\S]*?)```/i);
+    return (fenced ? fenced[1] : text).trim().replace(/;\s*$/, "").trim();
+  }
+  function isSingleSelect(query) {
+    const first = (query.trim().split(/\s+/)[0] || "").toUpperCase();
+    return (first === "SELECT" || first === "WITH") && !query.includes(";");
+  }
+
+  return { settings, isExternalConnected, disconnect, connect, chat, ask, explain, sql, extractSQL, isSingleSelect };
+})();
+/* ════════════════════════════ NAIROLAB CORE — END ════════════════════════════ */
+</script>
+
+<script>
+// PWA 3: the page's address is part of the key, so several apps on one website don't overwrite each other's data
+const STORAGE_KEY = "world_kitchen_v3_recipes:" + location.pathname.replace(/index\.html$/, "");
+const OLD_STORAGE_KEY = "world_kitchen_v3_recipes";
+const $ = (id) => document.getElementById(id);
+
+const CUISINES = {
+  "Kenyan": "ugali, sukuma wiki, nyama choma, pilau, chapati, coriander, tomato-onion base",
+  "Swahili coast": "coconut milk, tamarind, cardamom, cloves, grilled fish, pilau and biryani spices",
+  "Ethiopian & Eritrean": "berbere, niter kibbeh spiced butter, injera, slow-simmered wat stews",
+  "West African": "scotch bonnet, palm oil, groundnut, tomato-pepper base stews, jollof, fufu",
+  "North African": "ras el hanout, preserved lemon, harissa, couscous, tagine slow cooking",
+  "South African": "braai, chakalaka, bobotie, peri-peri, biltong, malva pudding",
+  "Italian": "olive oil, garlic, San Marzano tomato, Parmigiano, fresh pasta, few quality ingredients",
+  "French": "butter, wine reductions, mother sauces, shallot, thyme, precise classical technique",
+  "Spanish": "smoked paprika, sherry vinegar, saffron, olive oil sofrito, tapas, paella",
+  "Portuguese": "salt cod, piri-piri, olive oil, garlic, coriander, grilled seafood",
+  "Greek": "oregano, lemon, feta, olive oil, yogurt, grilled meats, phyllo",
+  "British & Irish": "roasts, pies, suet and butter pastry, gravy, mustard, hearty comfort food",
+  "German & Austrian": "schnitzel, caraway, sauerkraut, mustard, dumplings, slow braises",
+  "Nordic": "dill, rye, pickling, smoked and cured fish, butter, berries",
+  "Eastern European": "beetroot, sour cream, dill, cabbage, dumplings, paprika stews",
+  "Turkish": "sumac, Aleppo pepper, yogurt, lamb, grilled kebabs, flatbreads",
+  "Levantine": "tahini, za'atar, sumac, chickpeas, lemon, olive oil, mezze",
+  "Persian": "saffron, dried limes, pomegranate, herbs, tahdig rice, slow stews",
+  "Gulf & Arabian": "baharat, cardamom, dried lime, saffron rice, slow-cooked lamb",
+  "Indian (North)": "ghee, garam masala, tandoor, cream and yogurt gravies, whole spices tempered in oil",
+  "Indian (South)": "mustard seed, curry leaf, coconut, tamarind, rice and lentil batters",
+  "Pakistani": "bold masala, slow-cooked meat, ghee, biryani, naan",
+  "Sri Lankan": "roasted curry powder, pandan, coconut milk, goraka, hoppers",
+  "Chinese (Cantonese)": "light soy, ginger, spring onion, steaming, wok hei, oyster sauce",
+  "Chinese (Sichuan)": "Sichuan peppercorn, doubanjiang, chilli oil, numbing-hot flavour",
+  "Japanese": "dashi, soy, mirin, miso, sake, restrained seasoning, precise cuts",
+  "Korean": "gochujang, gochugaru, sesame oil, garlic, kimchi, fermentation, barbecue",
+  "Thai": "lemongrass, galangal, kaffir lime, fish sauce, palm sugar, chilli balance of sweet-sour-salty-hot",
+  "Vietnamese": "fish sauce, fresh herbs, rice noodles, star anise broth, lime, light and fresh",
+  "Filipino": "vinegar, soy, garlic, adobo, calamansi, sweet-sour-salty braises",
+  "Indonesian & Malaysian": "sambal, lemongrass, galangal, shrimp paste, coconut milk, kecap manis",
+  "Central Asian": "cumin, lamb, onion and carrot pilaf, dumplings, flatbread",
+  "American (Southern & BBQ)": "smoke, buttermilk, cornmeal, slow-cooked meats, hot sauce, cast iron",
+  "American (classic)": "burgers, grilled cheese, diner breakfasts, mac and cheese, comfort food",
+  "Mexican": "dried chiles, tomatillo, lime, cilantro, masa and tortillas, toasted spices",
+  "Peruvian": "aji amarillo, lime-cured ceviche, quinoa, potatoes, Japanese-Chinese fusion",
+  "Brazilian": "feijoada, farofa, cassava, lime, grilled meats, coconut",
+  "Argentine": "chimichurri, grilled beef, empanadas, simple salt-and-fire cooking",
+  "Caribbean": "allspice, scotch bonnet, jerk, thyme, coconut, plantain, lime",
+  "Australian & New Zealand": "fresh produce, grilled seafood, lamb, macadamia, relaxed café cooking",
+  "Pacific Islander": "coconut, taro, fresh fish, lime, slow underground-oven cooking",
+  "Mediterranean (general)": "olive oil, lemon, herbs, tomatoes, grilled fish and vegetables",
+  "Modern fusion": "mix of techniques from different cuisines, balanced acidity and texture"
+};
+const CUISINE_NAMES = Object.keys(CUISINES).sort();
+const CHEFS = {
+  "Gordon Ramsay": "bold seasoning, hard sear, butter basting with thyme and garlic, acidity to finish, exact timings",
+  "Jamie Oliver": "relaxed fresh herbs, lemon, good olive oil, quick simple methods, big flavours",
+  "Julia Child": "classic French technique, butter, wine, careful step-by-step method",
+  "Mary Berry": "reliable classic British baking, butter, exact tin sizes, simple all-in-one methods",
+  "Paul Hollywood": "British bread and bakes, strong flour, proper proving, crisp crust",
+  "Nigella Lawson": "indulgent comforting home cooking, generous butter and cream, relaxed",
+  "Yotam Ottolenghi": "roasted vegetables, tahini, sumac, za'atar, yogurt, pomegranate, herbs, bright acidity",
+  "Massimo Bottura": "modern Italian, Parmigiano, aged balsamic, playful twists on tradition",
+  "Gennaro Contaldo": "rustic Italian, few ingredients, olive oil, garlic, generous simplicity",
+  "Giada De Laurentiis": "light Californian-Italian, lemon, basil, ricotta, fresh simple",
+  "Marcus Samuelsson": "Ethiopian-Swedish-American, berbere, niter kibbeh, layered spice, global comfort food",
+  "Madhur Jaffrey": "Indian home cooking, whole spices tempered in hot oil, onion-ginger-garlic base",
+  "Vikas Khanna": "refined regional Indian, slow gravies, saffron, careful spice layering",
+  "Maangchi": "Korean home cooking, gochujang, gochugaru, sesame, garlic, fermented flavours",
+  "Ken Hom": "Chinese wok cooking, very high heat, ginger, spring onion, Shaoxing wine, quick stir-fry",
+  "Nobu Matsuhisa": "Japanese-Peruvian, yuzu, miso, light citrus sauces, delicate seafood",
+  "David Chang": "Korean-American, umami, pork, pickles, kimchi, ramen",
+  "Anthony Bourdain": "French brasserie classics, bold simple, no-nonsense, butter, salt",
+  "Ina Garten": "elegant simple home cooking, top ingredients, butter, lemon, make-ahead",
+  "Alton Brown": "science-led, explains why, weighed ingredients, precise temperatures",
+  "J. Kenji López-Alt": "science-tested technique, weights, browning, practical home tricks",
+  "Thomas Keller": "precise French-American technique, refined, seasoned in layers",
+  "Alain Ducasse": "refined French, seasonal produce, rich sauces, restraint",
+  "Jacques Pépin": "practical French technique, economical, fast classical methods",
+  "Rick Bayless": "Mexican, toasted dried chiles, tomatillos, lime, fresh cilantro, layered salsas",
+  "Pati Jinich": "Mexican home cooking, salsas, chiles, family classics",
+  "Samin Nosrat": "salt, fat, acid, heat balance, Italian and Persian influences, well-seasoned",
+  "Nadiya Hussain": "British-Bangladeshi, family-friendly spice, cardamom, creative bakes",
+  "Tom Kerridge": "hearty British pub food, deep flavour, lighter-handed tweaks",
+  "Rick Stein": "fresh seafood, simple treatment, global coastal flavours",
+  "Hugh Fearnley-Whittingstall": "seasonal, nose-to-tail, wholesome country cooking",
+  "Heston Blumenthal": "precision science, low and slow temperatures, multi-stage technique",
+  "Wolfgang Puck": "California-Austrian, gourmet pizza, fresh seasonal produce, refined casual",
+  "Bobby Flay": "grilling, Southwestern chiles, bold barbecue sauces, big flavour",
+  "Rachael Ray": "30-minute weeknight meals, shortcuts, simple pantry staples",
+  "Ree Drummond": "ranch-style hearty comfort food, butter, big portions",
+  "Christina Tosi": "playful desserts, salty-sweet, cereal milk, nostalgic flavours",
+  "Pierre Hermé": "French pastry, unexpected flavour pairings, precision, macarons",
+  "Dominique Ansel": "inventive French pastry, laminated dough, delicate textures",
+  "José Andrés": "Spanish tapas, smoked paprika, sherry vinegar, olive oil, paella",
+  "Levi Roots": "Caribbean, jerk spice, scotch bonnet, thyme, sweet-spicy sauces",
+  "Ching-He Huang": "easy modern Chinese home cooking, light soy, ginger, quick wok dishes"
+};
+const CHEF_NAMES = Object.keys(CHEFS).sort((a, b) => a.localeCompare(b));
+const CATEGORY_TREE = {
+  "food": ["general"],
+  "beverage": ["milkshake", "lemonade", "tea & coffee"],
+  "snacks": ["popcorn", "savory bites"],
+  "cakes & pastries": ["cakes", "pastries"]
+};
+
+/* Extensive collection of Famous Chef Originals across all categories & sub-categories */
+const INITIAL_RECIPES = [
+  /* FOOD — EAST AFRICAN */
+  {
+    id: "chef-ea-1",
+    dish_name: "Swahili Coconut Fish Curry (Samaki wa Kupaka)",
+    creator: "Marcus Samuelsson",
+    source_type: "chef",
+    visibility: "public",
+    main_category: "food",
+    sub_category: "east african",
+    image: "🐟",
+    prep_mins: 45,
+    used_count: 142,
+    ingredients: "2 whole red snapper fillets (or tilapia), 2 tbsp lime juice, 1 tsp ground turmeric, 2 cloves garlic minced, 1 tbsp grated ginger, 400ml thick coconut milk, 1 medium onion finely chopped, 2 ripe tomatoes diced, 1 green chili, 2 tbsp vegetable oil, salt, fresh coriander",
+    steps: "Step 1: Score the fish fillets lightly, rub with lime juice, turmeric, half the garlic, half the ginger, and salt, and marinate for 15 minutes.\nStep 2: Heat 1 tbsp oil in a wide skillet over medium-high heat and sear the fish for 2–3 minutes per side until lightly charred and just cooked through; transfer to a warm plate.\nStep 3: Lower the burner to medium heat, add remaining 1 tbsp oil, and sauté chopped onions for 6 minutes until soft and translucent.\nStep 4: Add remaining garlic, ginger, and chopped green chili; cook over medium heat for 1 minute until aromatic.\nStep 5: Stir in diced tomatoes and cook over medium heat for 5 minutes until broken down into a thick paste.\nStep 6: Pour in coconut milk, stir gently, and simmer over low heat for 6–8 minutes until creamy and slightly reduced—do not boil rapidly or the coconut milk may split.\nStep 7: Spoon the warm coconut sauce over the seared fish, scatter fresh coriander on top, and serve.",
+    ratings: [5, 5, 5, 4],
+    comments: [
+      { author: "Amina", rating: 5, text: "Keeping the coconut sauce on low heat kept it silky and rich." }
+    ]
+  },
+  {
+    id: "chef-ea-2",
+    dish_name: "Berbere Spiced Chicken Stew (Doro Wat)",
+    creator: "Marcus Samuelsson",
+    source_type: "chef",
+    visibility: "public",
+    main_category: "food",
+    sub_category: "east african",
+    image: "🍗",
+    prep_mins: 65,
+    used_count: 118,
+    ingredients: "1kg bone-in chicken drumsticks and thighs, 3 large red onions finely minced, 3 tbsp spiced clarified butter (niter kibbeh) or regular butter, 3 tbsp berbere spice blend, 1 tbsp minced garlic, 1 tbsp minced ginger, 250ml chicken stock, 4 hard-boiled eggs peeled, juice of 1 lemon, salt",
+    steps: "Step 1: Toss chicken pieces with lemon juice and salt and rest for 15 minutes.\nStep 2: Place finely minced red onions in a dry heavy pot over medium heat (no oil yet) and cook for 12–15 minutes, stirring constantly so they sweat out their moisture and soften without burning.\nStep 3: Add butter and berbere spice blend to the onions; stir continuously over medium-low heat for 4–5 minutes to toast the spices into a deep red paste.\nStep 4: Stir in garlic and ginger and cook over medium-low heat for 2 minutes.\nStep 5: Add chicken pieces, turn to coat thoroughly in the spiced paste, and pour in chicken stock.\nStep 6: Cover and simmer over low heat for 30–35 minutes, stirring occasionally, until the chicken is tender and oil rises to the top.\nStep 7: Prick the peeled hard-boiled eggs lightly with a fork, nestle them into the stew on low heat for 5 minutes to absorb the sauce, and serve.",
+    ratings: [5, 5, 4],
+    comments: []
+  },
+  /* FOOD — BRITISH */
+  {
+    id: "chef-br-1",
+    dish_name: "Chicken Curry",
+    creator: "Gordon Ramsay",
+    source_type: "chef",
+    visibility: "public",
+    main_category: "food",
+    sub_category: "british",
+    image: "🍛",
+    prep_mins: 40,
+    used_count: 215,
+    ingredients: "800g boneless chicken thighs cut into pieces, 2 tbsp vegetable oil, 1 large onion diced, 3 garlic cloves minced, 1 tbsp grated ginger, 2 tbsp curry powder, 1 tsp garam masala, 400g chopped tomatoes, 200ml coconut milk, salt, fresh coriander",
+    steps: "Step 1: Set a heavy saucepan over medium-high heat with 1 tbsp oil. Season chicken thighs with salt and sear for 4–5 minutes until golden brown on the outside, then transfer to a plate.\nStep 2: Reduce heat to medium heat, add remaining 1 tbsp oil and diced onion, and cook for 7–8 minutes until soft and translucent.\nStep 3: Stir in garlic and ginger over medium heat for 1 minute until fragrant.\nStep 4: Add curry powder and garam masala; stir constantly over medium heat for 45–60 seconds so the spices bloom without scorching.\nStep 5: Pour in chopped tomatoes and simmer uncovered over medium-low heat for 8–10 minutes until thickened.\nStep 6: Return chicken to the pan, stir in coconut milk, bring to a light bubble on medium heat, then turn to low heat and simmer uncovered for 12–15 minutes until tender.\nStep 7: Season to taste and garnish with fresh coriander.",
+    ratings: [5, 5, 4, 5],
+    comments: [
+      { author: "Tariq", rating: 5, text: "Blooming the curry powder for a full minute on medium heat transforms the flavor." }
+    ]
+  },
+  {
+    id: "chef-br-2",
+    dish_name: "Beef Wellington",
+    creator: "Gordon Ramsay",
+    source_type: "chef",
+    visibility: "public",
+    main_category: "food",
+    sub_category: "british",
+    image: "🥩",
+    prep_mins: 80,
+    used_count: 134,
+    ingredients: "750g center-cut beef tenderloin, 2 tbsp olive oil, 2 tbsp English mustard, 400g chestnut mushrooms finely chopped, 8 slices Parma ham, 1 sheet puff pastry, 2 egg yolks beaten, sea salt, black pepper",
+    steps: "Step 1: Season beef tenderloin with salt and pepper. Heat olive oil in a skillet over high heat until smoking and sear the beef for 30–40 seconds per side until browned all over.\nStep 2: Remove beef, brush immediately with English mustard while hot, and chill.\nStep 3: Cook finely chopped mushrooms in a dry wide pan over medium heat for 10–12 minutes, stirring often until all moisture evaporates into a dry paste.\nStep 4: Roll beef tightly inside Parma ham and mushroom paste using cling film; chill 20 minutes.\nStep 5: Wrap in puff pastry, seal edges with beaten egg yolk, brush top with egg wash, and bake at 200°C (180°C fan) for 25–30 minutes until golden brown and medium-rare inside. Rest 10 minutes before slicing.",
+    ratings: [5, 5],
+    comments: []
+  },
+  /* FOOD — ITALIAN */
+  {
+    id: "chef-it-1",
+    dish_name: "Spaghetti alla Carbonara",
+    creator: "Massimo Bottura",
+    source_type: "chef",
+    visibility: "public",
+    main_category: "food",
+    sub_category: "italian",
+    image: "🍝",
+    prep_mins: 25,
+    used_count: 248,
+    ingredients: "400g spaghetti, 150g guanciale or pancetta cubed, 4 large egg yolks + 1 whole egg, 80g freshly grated Pecorino Romano, 2 tsp freshly cracked black pepper, kosher salt",
+    steps: "Step 1: Bring a large pot of salted water to a rolling boil over high heat and cook spaghetti until 1 minute shy of al dente.\nStep 2: Meanwhile, place guanciale in a cold skillet and turn burner to medium-low heat; render slowly for 7–8 minutes until fat turns clear and meat is crisp, then turn off the heat.\nStep 3: In a bowl, whisk egg yolks, whole egg, grated Pecorino Romano, and cracked black pepper into a thick paste.\nStep 4: Reserve 1 cup of starchy pasta water, transfer hot pasta into the skillet with the warm guanciale (burner OFF so eggs do not scramble), and toss.\nStep 5: Pour in the egg-cheese mixture along with 4 tbsp warm pasta water, tossing vigorously off the heat for 45 seconds until a glossy, creamy sauce coats every strand.",
+    ratings: [5, 5, 5, 4],
+    comments: [
+      { author: "Elena", rating: 5, text: "Tossing off the heat with pasta water gives zero scrambling and pure silkiness." }
+    ]
+  },
+  {
+    id: "chef-it-2",
+    dish_name: "Mushroom Risotto (Risotto ai Funghi)",
+    creator: "Gennaro Contaldo",
+    source_type: "chef",
+    visibility: "public",
+    main_category: "food",
+    sub_category: "italian",
+    image: "🍚",
+    prep_mins: 35,
+    used_count: 109,
+    ingredients: "320g Arborio or Carnaroli rice, 300g mixed mushrooms sliced, 1.2L hot vegetable or chicken stock, 1 small onion finely chopped, 2 tbsp olive oil, 40g cold unsalted butter, 60g grated Parmesan, salt, black pepper",
+    steps: "Step 1: Keep stock simmering gently in a saucepan over low heat.\nStep 2: Heat 1 tbsp olive oil in a wide pan over medium-high heat and sauté sliced mushrooms for 4–5 minutes until browned; season and set aside.\nStep 3: Lower heat to medium heat, add remaining 1 tbsp oil and chopped onion, and cook for 5 minutes until translucent.\nStep 4: Add Arborio rice and toast over medium heat for 2 minutes, stirring constantly until edges turn translucent.\nStep 5: Add hot stock one ladle at a time over medium-low heat, stirring frequently and waiting until each ladle is mostly absorbed before adding the next (about 16–18 minutes total).\nStep 6: Fold mushrooms back in for the last 2 minutes, remove from heat, beat in cold butter and Parmesan for a creamy finish, rest 2 minutes, and serve.",
+    ratings: [5, 4],
+    comments: []
+  },
+  /* FOOD — ASIAN */
+  {
+    id: "chef-as-1",
+    dish_name: "Sichuan Mapo Tofu",
+    creator: "Chen Kenichi",
+    source_type: "chef",
+    visibility: "public",
+    main_category: "food",
+    sub_category: "asian",
+    image: "🥢",
+    prep_mins: 22,
+    used_count: 156,
+    ingredients: "400g soft silken tofu cubed, 150g minced pork, 2 tbsp doubanjiang (fermented chili bean paste), 1 tbsp fermented black beans, 2 cloves garlic minced, 1 tsp grated ginger, 250ml chicken stock, 1 tbsp cornstarch mixed with 2 tbsp water, 1 tsp ground Sichuan pepper, 3 scallions sliced",
+    steps: "Step 1: Gently simmer cubed tofu in lightly salted water over medium-low heat for 2 minutes to firm it up, then drain carefully.\nStep 2: Heat 1.5 tbsp oil in a wok over medium-high heat and stir-fry minced pork for 3–4 minutes until browned and crisp.\nStep 3: Lower heat to medium heat, push pork aside, and fry doubanjiang, garlic, ginger, and fermented black beans in the oil for 1 minute until red oil separates.\nStep 4: Pour in chicken stock, slide in the drained tofu, and simmer gently over medium-low heat for 4 minutes without breaking the cubes.\nStep 5: Stir in the cornstarch slurry in two additions over medium heat until the sauce turns glossy and clings to the tofu; finish with ground Sichuan pepper and sliced scallions.",
+    ratings: [5, 5, 4],
+    comments: []
+  },
+  /* FOOD — INDIAN */
+  {
+    id: "chef-in-1",
+    dish_name: "Old Delhi Butter Chicken (Murgh Makhani)",
+    creator: "Vikas Khanna",
+    source_type: "chef",
+    visibility: "public",
+    main_category: "food",
+    sub_category: "indian",
+    image: "🥘",
+    prep_mins: 45,
+    used_count: 198,
+    ingredients: "750g boneless chicken thighs, 120g plain yogurt, 1.5 tsp Kashmiri red chili powder, 1 tsp garam masala, 400g ripe tomatoes chopped, 15 raw cashews, 50g unsalted butter, 80ml heavy cream, 1 tbsp crushed kasuri methi (dried fenugreek leaves), 1 tbsp ginger-garlic paste, salt",
+    steps: "Step 1: Marinate chicken with yogurt, half the ginger-garlic paste, 1 tsp Kashmiri chili powder, and salt for 20 minutes.\nStep 2: Heat 1 tbsp butter in a heavy skillet over medium-high heat and sear marinated chicken for 4 minutes per side until lightly charred; remove to a plate.\nStep 3: Lower heat to medium heat, add remaining butter, tomatoes, cashews, remaining ginger-garlic paste, and chili powder; simmer covered for 12 minutes until tomatoes soften completely.\nStep 4: Cool slightly and blend into a completely smooth velvety puree, then return to the pan over low heat.\nStep 5: Add chicken pieces, garam masala, cream, and crushed kasuri methi; simmer gently over low heat for 8 minutes until tender and rich.",
+    ratings: [5, 5, 5],
+    comments: []
+  },
+  /* FOOD — MIDDLE EASTERN */
+  {
+    id: "chef-me-1",
+    dish_name: "Roasted Tomato & Pepper Shakshuka",
+    creator: "Yotam Ottolenghi",
+    source_type: "chef",
+    visibility: "public",
+    main_category: "food",
+    sub_category: "middle eastern",
+    image: "🍳",
+    prep_mins: 30,
+    used_count: 163,
+    ingredients: "6 large eggs, 2 red bell peppers sliced, 1 large onion sliced, 3 garlic cloves sliced, 1.5 tsp ground cumin, 1 tsp smoked paprika, 800g canned crushed tomatoes, 2 tbsp olive oil, crumbled feta cheese, fresh parsley, salt, black pepper",
+    steps: "Step 1: Warm olive oil in a wide lidded skillet over medium heat; add sliced onion and red bell peppers and cook for 8–10 minutes until tender and lightly caramelized.\nStep 2: Stir in sliced garlic, cumin, and smoked paprika over medium heat for 1 minute until aromatic.\nStep 3: Pour in crushed tomatoes, season with salt and pepper, and simmer uncovered over medium-low heat for 10–12 minutes until thick enough to hold a spoon trail.\nStep 4: Make 6 shallow wells in the sauce with the back of a spoon and crack one egg into each well.\nStep 5: Cover the skillet with a lid and cook over low heat for 5–7 minutes until egg whites are set while yolks stay runny. Top with feta and parsley.",
+    ratings: [5, 4, 5],
+    comments: []
+  },
+  /* BEVERAGE — MILKSHAKE */
+  {
+    id: "chef-bev-1",
+    dish_name: "Salted Caramel & Vanilla Bean Milkshake",
+    creator: "Christina Tosi",
+    source_type: "chef",
+    visibility: "public",
+    main_category: "beverage",
+    sub_category: "milkshake",
+    image: "🥤",
+    prep_mins: 8,
+    used_count: 131,
+    ingredients: "4 large scoops (320g) cold vanilla bean ice cream, 120ml cold whole milk, 3 tbsp salted caramel sauce + extra for glass drizzle, 1/4 tsp flaky sea salt, whipped cream",
+    steps: "Step 1: Place two tall glasses in the freezer for 5 minutes, then drizzle caramel sauce inside the cold glass walls.\nStep 2: Pour cold whole milk into the blender first so the blades spin smoothly.\nStep 3: Add cold vanilla ice cream scoops, 3 tbsp salted caramel sauce, and flaky sea salt.\nStep 4: Pulse on medium speed for 15–20 seconds until creamy and thick—stop as soon as smooth so the ice cream stays frosty.\nStep 5: Pour into the chilled caramel-lined glasses, top with whipped cream, and serve immediately.",
+    ratings: [5, 5, 4],
+    comments: []
+  },
+  {
+    id: "chef-bev-2",
+    dish_name: "Roasted Strawberry & Mascarpone Shake",
+    creator: "Jamie Oliver",
+    source_type: "chef",
+    visibility: "public",
+    main_category: "beverage",
+    sub_category: "milkshake",
+    image: "🍓",
+    prep_mins: 15,
+    used_count: 94,
+    ingredients: "250g ripe strawberries hulled and halved, 1 tbsp honey, 3 scoops vanilla ice cream, 1 tbsp mascarpone cheese, 120ml cold milk",
+    steps: "Step 1: Toss halved strawberries with honey in a small skillet over medium heat for 3–4 minutes until juicy and jammy, then chill in the fridge for 10 minutes.\nStep 2: Add cold milk, chilled roasted strawberries with their syrup, mascarpone, and ice cream to a blender.\nStep 3: Blend on medium speed for 20 seconds until velvety pink and serve immediately.",
+    ratings: [5, 4],
+    comments: []
+  },
+  /* BEVERAGE — LEMONADE */
+  {
+    id: "chef-bev-3",
+    dish_name: "Charred Lemon & Fresh Mint Lemonade",
+    creator: "Gordon Ramsay",
+    source_type: "chef",
+    visibility: "public",
+    main_category: "beverage",
+    sub_category: "lemonade",
+    image: "🍋",
+    prep_mins: 12,
+    used_count: 147,
+    ingredients: "5 lemons (4 halved, 1 sliced), 110g caster sugar, 150ml water for syrup, large handful fresh mint leaves, 650ml cold still or sparkling water, plenty of ice",
+    steps: "Step 1: Heat a dry ridged griddle pan over high heat until smoking; place 4 lemon halves cut-side down and char for 2 minutes until caramelized grill marks form, then let cool slightly.\nStep 2: Meanwhile, combine caster sugar and 150ml water in a small saucepan over medium heat, stirring for 3 minutes until sugar dissolves completely into clear simple syrup; cool.\nStep 3: Squeeze the juice from the charred lemons through a fine strainer into a pitcher.\nStep 4: Clap the mint leaves between your palms to release essential oils and drop them into the pitcher with the cooled syrup, fresh lemon slices, ice, and 650ml cold water. Stir well.",
+    ratings: [5, 5, 5],
+    comments: []
+  },
+  /* BEVERAGE — TEA & COFFEE */
+  {
+    id: "chef-bev-4",
+    dish_name: "Spiced Cardamom & Ginger Masala Chai",
+    creator: "Vikas Khanna",
+    source_type: "chef",
+    visibility: "public",
+    main_category: "beverage",
+    sub_category: "tea & coffee",
+    image: "☕",
+    prep_mins: 12,
+    used_count: 175,
+    ingredients: "300ml water, 250ml whole milk, 2 tbsp loose-leaf Assam black tea, 4 green cardamom pods crushed, 1.5cm fresh ginger crushed, 1 small cinnamon stick, 2–3 tsp sugar",
+    steps: "Step 1: Bring 300ml water, crushed cardamom pods, crushed ginger, and cinnamon stick to a boil in a saucepan over medium-high heat, then simmer on medium heat for 2 minutes to infuse.\nStep 2: Add loose-leaf Assam black tea and simmer on medium heat for 2 minutes until deep amber.\nStep 3: Pour in whole milk and sugar, turn burner to medium-low heat, and bring to a gentle frothy rise without boiling over (about 3 minutes).\nStep 4: Strain through a fine tea sieve into warmed mugs and serve hot.",
+    ratings: [5, 5, 4],
+    comments: []
+  },
+  /* SNACKS — POPCORN */
+  {
+    id: "chef-sn-1",
+    dish_name: "Brown Butter & Sea Salt Stovetop Popcorn",
+    creator: "Alton Brown",
+    source_type: "chef",
+    visibility: "public",
+    main_category: "snacks",
+    sub_category: "popcorn",
+    image: "🍿",
+    prep_mins: 10,
+    used_count: 184,
+    ingredients: "100g popping corn kernels, 2 tbsp high-smoke-point oil (canola or sunflower), 40g unsalted butter, 3/4 tsp fine sea salt",
+    steps: "Step 1: Place a large heavy pot with a lid over medium-high heat with 2 tbsp oil and 3 test kernels.\nStep 2: Once the 3 test kernels pop, remove the pot from the burner, pour in the remaining kernels in an even layer, cover, and wait 30 seconds off the heat so all kernels warm evenly.\nStep 3: Return the pot to medium heat; as popping accelerates, shake the pot continuously while holding the lid slightly cracked open so steam escapes and the popcorn stays crisp.\nStep 4: When pops slow to 2–3 seconds apart, pour popcorn immediately into a large bowl.\nStep 5: In a small pan over medium-low heat, melt butter and swirl for 2–3 minutes until golden brown and nutty; drizzle over popcorn, toss with fine salt, and serve.",
+    ratings: [5, 5, 5],
+    comments: []
+  },
+  {
+    id: "chef-sn-2",
+    dish_name: "Crunchy Amber Caramel Popcorn",
+    creator: "Christina Tosi",
+    source_type: "chef",
+    visibility: "public",
+    main_category: "snacks",
+    sub_category: "popcorn",
+    image: "🍯",
+    prep_mins: 25,
+    used_count: 112,
+    ingredients: "80g popped plain popcorn (unpopped kernels removed), 150g brown sugar, 75g unsalted butter, 2 tbsp honey or corn syrup, 1/4 tsp baking soda, 1/2 tsp flaky salt",
+    steps: "Step 1: Preheat oven to 120°C and line a large baking sheet with parchment paper.\nStep 2: Combine brown sugar, butter, honey, and salt in a saucepan over medium heat, stirring until butter melts, then let bubble gently on medium heat for 3 minutes without stirring.\nStep 3: Remove from heat and immediately whisk in baking soda—the caramel will foam up light and airy.\nStep 4: Pour warm caramel over the popped popcorn in a large greased bowl and fold quickly with a spatula to coat evenly.\nStep 5: Spread onto the lined baking sheet and bake at 120°C for 15 minutes, stirring halfway, then cool completely so the caramel snaps crisp.",
+    ratings: [5, 4, 5],
+    comments: []
+  },
+  /* SNACKS — SAVORY BITES */
+  {
+    id: "chef-sn-3",
+    dish_name: "Crispy Spiced Potato & Pea Samosas",
+    creator: "Madhur Jaffrey",
+    source_type: "chef",
+    visibility: "public",
+    main_category: "snacks",
+    sub_category: "savory bites",
+    image: "🥟",
+    prep_mins: 45,
+    used_count: 139,
+    ingredients: "1 pack pastry wrappers or homemade dough, 3 medium potatoes boiled and diced, 100g green peas, 1 tsp cumin seeds, 1 tsp garam masala, 1 tsp ground coriander, 1 green chili minced, 1 tbsp grated ginger, 2 tbsp oil + oil for frying, salt",
+    steps: "Step 1: Heat 2 tbsp oil in a skillet over medium heat and add cumin seeds for 30 seconds until sizzling.\nStep 2: Add grated ginger and green chili over medium heat for 30 seconds, then stir in diced boiled potatoes, green peas, garam masala, ground coriander, and salt.\nStep 3: Cook over medium-low heat for 4 minutes, mashing lightly so the filling holds together, then cool completely.\nStep 4: Fold pastry strips into cones, fill with 1.5 tbsp spiced potato mixture, and seal edges with flour-water paste.\nStep 5: Heat frying oil in a deep pan to medium heat (175°C) and fry samosas in batches for 4–5 minutes, turning until crisp and golden brown; drain on paper towels.",
+    ratings: [5, 5],
+    comments: []
+  },
+  /* CAKES & PASTRIES — CAKES */
+  {
+    id: "chef-ck-1",
+    dish_name: "Victorian Vanilla Sponge Cake",
+    creator: "Mary Berry",
+    source_type: "chef",
+    visibility: "public",
+    main_category: "cakes & pastries",
+    sub_category: "cakes",
+    image: "🍰",
+    prep_mins: 45,
+    used_count: 188,
+    ingredients: "200g softened unsalted butter, 200g caster sugar, 200g self-raising flour, 4 large room-temperature eggs, 1 tsp baking powder, 2 tsp vanilla extract, 2 tbsp whole milk, strawberry jam & whipped cream for filling",
+    steps: "Step 1: Preheat oven to 180°C (160°C fan); grease two 20cm round sandwich tins and line bases with baking parchment.\nStep 2: Beat softened butter and caster sugar together on medium-high speed for 3–4 minutes until pale and fluffy.\nStep 3: Add eggs one at a time on medium speed, beating thoroughly between each addition, then stir in vanilla extract.\nStep 4: Sift self-raising flour and baking powder into the bowl and gently fold in with a spatula using a figure-eight motion along with the 2 tbsp milk until smooth.\nStep 5: Divide evenly between tins and bake on the middle rack for 20–25 minutes until golden and springy to the touch. Cool on a wire rack before filling with jam and cream.",
+    ratings: [5, 5, 4, 5],
+    comments: []
+  },
+  {
+    id: "chef-ck-2",
+    dish_name: "Molten Dark Chocolate Lava Cake",
+    creator: "Gordon Ramsay",
+    source_type: "chef",
+    visibility: "public",
+    main_category: "cakes & pastries",
+    sub_category: "cakes",
+    image: "🍫",
+    prep_mins: 25,
+    used_count: 204,
+    ingredients: "120g 70% dark chocolate chopped, 120g unsalted butter + extra for ramekins, 2 tbsp cocoa powder for dusting, 2 whole eggs + 2 egg yolks, 100g caster sugar, 40g plain flour, pinch of salt",
+    steps: "Step 1: Preheat oven to 200°C (180°C fan). Brush 4 ramekins with melted butter, dust with cocoa powder, and tap out excess.\nStep 2: Set a heatproof bowl over a saucepan of barely simmering water on low heat (do not let the bowl touch the water) and melt dark chocolate and butter together gently, stirring until glossy; cool 3 minutes.\nStep 3: In a separate bowl, whisk eggs, egg yolks, and caster sugar on high speed for 3 minutes until thick, pale, and doubled in volume.\nStep 4: Fold the melted chocolate into the egg foam gently, then sift in plain flour and salt and fold until just smooth.\nStep 5: Divide into ramekins and bake for exactly 10–12 minutes until the edges are firm and set while the centers still jiggle slightly. Rest 1 minute, invert onto plates, and serve.",
+    ratings: [5, 5, 5],
+    comments: []
+  },
+  /* CAKES & PASTRIES — PASTRIES */
+  {
+    id: "chef-pa-1",
+    dish_name: "Crispy Cinnamon Sugar Palmiers",
+    creator: "Pierre Hermé",
+    source_type: "chef",
+    visibility: "public",
+    main_category: "cakes & pastries",
+    sub_category: "pastries",
+    image: "🥐",
+    prep_mins: 30,
+    used_count: 97,
+    ingredients: "1 sheet (320g) cold all-butter puff pastry, 80g granulated sugar, 1.5 tsp ground cinnamon, pinch of fine salt",
+    steps: "Step 1: Preheat oven to 200°C (180°C fan) and line a baking tray with parchment paper.\nStep 2: Whisk sugar, cinnamon, and salt together; sprinkle half onto your work surface, lay the cold pastry sheet on top, and coat the top with remaining sugar.\nStep 3: Lightly roll once with a rolling pin to press the sugar crystals into the pastry.\nStep 4: Fold both left and right edges inward to meet in the middle, then fold one half over the other like closing a book.\nStep 5: Slice crosswise into 1cm pieces, arrange flat on the tray with space to puff, and bake for 12–15 minutes, flipping halfway through so both sides caramelize golden and crisp.",
+    ratings: [5, 4],
+    comments: []
+  },
+  {
+    id: "chef-pa-2",
+    dish_name: "Classic Vanilla Bean Mille-Feuille",
+    creator: "Dominique Ansel",
+    source_type: "chef",
+    visibility: "public",
+    main_category: "cakes & pastries",
+    sub_category: "pastries",
+    image: "🥧",
+    prep_mins: 50,
+    used_count: 83,
+    ingredients: "1 sheet cold puff pastry, 2 tbsp icing sugar, 300ml whole milk, 1 vanilla bean split, 3 egg yolks, 60g sugar, 25g cornstarch, 25g unsalted butter",
+    steps: "Step 1: Preheat oven to 200°C. Prick puff pastry all over with a fork, dust with icing sugar, and bake between two parchment-lined trays for 18–20 minutes until flat, crisp, and deep golden; cool and cut into 3 equal rectangles.\nStep 2: Warm whole milk and split vanilla bean in a saucepan over medium heat until steaming, then remove from heat.\nStep 3: Whisk egg yolks, sugar, and cornstarch in a bowl, slowly temper in the warm milk, return to the saucepan, and whisk continuously over medium-low heat for 2–3 minutes until thick pastry cream bubbles.\nStep 4: Remove from heat, whisk in butter, press cling film onto the surface, and chill until cold.\nStep 5: Layer the three crisp puff pastry rectangles with chilled vanilla pastry cream piped between each layer.",
+    ratings: [5, 5],
+    comments: []
+  },
+  /* USER-ADDED COMMUNITY RECIPE */
+  {
+    id: "user-1",
+    dish_name: "Kenyan Masala Chips",
+    creator: "Alex",
+    source_type: "community",
+    visibility: "public",
+    main_category: "food",
+    sub_category: "east african",
+    image: "🍟",
+    prep_mins: 35,
+    used_count: 72,
+    ingredients: "4 large potatoes cut into thick fries, oil for frying, 2 tbsp butter, 1 small onion finely chopped, 2 cloves garlic minced, 3 tbsp tomato paste, 1 tsp garam masala, 1/2 tsp chili powder, juice of half a lemon, fresh coriander, salt",
+    steps: "Step 1: Heat deep frying oil to medium-high heat (175°C) and fry potato chips in batches for 6–8 minutes until golden and crisp; drain on paper towels and season with salt.\nStep 2: In a wide pan over medium heat, melt butter and sauté chopped onion for 4 minutes until soft.\nStep 3: Add garlic, tomato paste, garam masala, and chili powder; stir over medium-low heat for 2 minutes with 3 tbsp water to form a glossy masala glaze.\nStep 4: Toss the hot crispy chips into the pan over low heat for 1 minute until evenly coated, finish with lemon juice and fresh coriander, and serve immediately.",
+    ratings: [5, 5],
+    comments: [
+      { author: "Brian", rating: 5, text: "Tossing on low heat at the end keeps the chips crispy while coating them in sauce." }
+    ]
+  }
+];
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(OLD_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length) return parsed;
+    }
+  } catch (e) {}
+  return structuredClone(INITIAL_RECIPES);
+}
+
+function saveState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(RECIPES)); } catch (e) {}
+}
+
+let RECIPES = loadState();
+let activeMainCat = "all";
+let activeSubCat = "all";
+let pendingAiDraft = null;
+
+function formatDisplayTitle(r) {
+  if (r.source_type === "chef") return `${r.dish_name} - ${r.creator}`;
+  return `${r.dish_name} - added by ${r.creator}`;
+}
+
+function avgRating(r) {
+  if (!r.ratings || !r.ratings.length) return 0;
+  return r.ratings.reduce((a, b) => a + b, 0) / r.ratings.length;
+}
+
+function isVisibleToUser(r, username) {
+  if (r.visibility !== "private") return true;
+  return String(r.creator || "").trim().toLowerCase() === String(username || "").trim().toLowerCase();
+}
+
+function isOwner(r, username) {
+  return r.source_type === "community" &&
+    String(r.creator || "").trim().toLowerCase() === String(username || "").trim().toLowerCase();
+}
+
+const RULES = `- Each row is a recipe.
+- main_category is one of: food, beverage, snacks, cakes & pastries.
+- sub_category is the cuisine or region (for example kenyan, thai, italian, mexican) or a drink or snack type.
+- source_type is 'chef' (famous chef original) or 'community' (added by a user).
+- visibility is 'public' or 'private'.
+- avg_rating is the average star rating out of 5.
+- used_count is how many people have cooked/used the recipe.
+- prep_mins is total time in minutes.`;
+
+function buildCSV(visibleRecipes) {
+  const header = "id,dish_name,creator,source_type,visibility,main_category,sub_category,prep_mins,used_count,avg_rating,ingredients";
+  const rows = visibleRecipes.map((r) => [
+    r.id,
+    String(r.dish_name).replace(/,/g, " "),
+    String(r.creator).replace(/,/g, " "),
+    r.source_type,
+    r.visibility,
+    String(r.main_category).replace(/,/g, " "),
+    String(r.sub_category).replace(/,/g, " "),
+    r.prep_mins,
+    r.used_count,
+    avgRating(r).toFixed(1),
+    String(r.ingredients).replace(/[\r\n,]+/g, "; ")
+  ].join(","));
+  return [header, ...rows].join("\n");
+}
+
+async function syncSQLite() {
+  const user = $("activeUser").value.trim();
+  const visible = RECIPES.filter((r) => isVisibleToUser(r, user));
+  try { await AI.sql.open("recipes", buildCSV(visible)); } catch (e) {}
+}
+
+function populateCategorySelects(mainSelect, subSelect, selectedMain, selectedSub) {
+  const mains = Object.keys(CATEGORY_TREE);
+  mainSelect.innerHTML = mains.map((m) => `<option value="${escapeAttr(m)}" ${m === selectedMain ? "selected" : ""}>${escapeHTML(m)}</option>`).join("");
+  const fillSubs = () => {
+    const chosenMain = mainSelect.value;
+    const baseSubs = [...(CATEGORY_TREE[chosenMain] || []), ...CUISINE_NAMES.map((c) => c.toLowerCase())];
+    const extraSubs = [...new Set(RECIPES.filter((r) => r.main_category === chosenMain).map((r) => r.sub_category))];
+    const allSubs = [...new Set([...baseSubs, ...extraSubs])];
+    subSelect.innerHTML = allSubs.map((s) => `<option value="${escapeAttr(s)}" ${s === selectedSub ? "selected" : ""}>${escapeHTML(s)}</option>`).join("");
+  };
+  fillSubs();
+  mainSelect.onchange = fillSubs;
+}
+
+function makeCard(r) {
+  const div = document.createElement("div");
+  div.className = "card";
+  div.onclick = () => openDetail(r.id);
+
+  const pic = document.createElement("div");
+  pic.className = "pic";
+  pic.textContent = r.image || "🍲";
+  div.appendChild(pic);
+
+  const badge = document.createElement("span");
+  if (r.visibility === "private") {
+    badge.className = "badge private";
+    badge.textContent = "Private";
+  } else if (r.source_type === "chef") {
+    badge.className = "badge";
+    badge.textContent = "Famous Chef";
+  } else {
+    badge.className = "badge community";
+    badge.textContent = "Community";
+  }
+  div.appendChild(badge);
+
+  const tag = document.createElement("span");
+  tag.className = "tag";
+  tag.textContent = `${r.main_category} · ${r.sub_category}`;
+  div.appendChild(tag);
+
+  const title = document.createElement("div");
+  title.className = "title";
+  title.textContent = formatDisplayTitle(r);
+  div.appendChild(title);
+
+  const sub = document.createElement("div");
+  sub.className = "sub";
+  sub.textContent = `${r.prep_mins} mins · ${r.comments.length} comment(s)`;
+  div.appendChild(sub);
+
+  const ratingLine = document.createElement("div");
+  ratingLine.className = "rating-line";
+  const ratingVal = avgRating(r);
+  ratingLine.innerHTML = `<span>★ ${ratingVal ? ratingVal.toFixed(1) : "New"} (${r.ratings.length})</span><span class="used-count">${r.used_count} used</span>`;
+  div.appendChild(ratingLine);
+
+  const meta = document.createElement("div");
+  meta.className = "meta";
+  meta.textContent = r.ingredients;
+  div.appendChild(meta);
+
+  return div;
+}
+
+function renderCatalogue() {
+  const user = $("activeUser").value.trim();
+  const visible = RECIPES.filter((r) => isVisibleToUser(r, user));
+
+  const mainCats = ["all", ...Object.keys(CATEGORY_TREE), ...new Set(visible.map((r) => r.main_category))];
+  const uniqueMains = [...new Set(mainCats)];
+  if (!uniqueMains.includes(activeMainCat)) activeMainCat = "all";
+
+  $("mainChips").innerHTML = "";
+  uniqueMains.forEach((m) => {
+    const btn = document.createElement("button");
+    btn.className = "chip" + (m === activeMainCat ? " on" : "");
+    btn.textContent = m;
+    btn.onclick = () => {
+      activeMainCat = m;
+      activeSubCat = "all";
+      renderCatalogue();
+    };
+    $("mainChips").appendChild(btn);
+  });
+
+  const subPool = activeMainCat === "all"
+    ? visible.map((r) => r.sub_category)
+    : visible.filter((r) => r.main_category === activeMainCat).map((r) => r.sub_category);
+  const uniqueSubs = ["all", ...new Set(subPool)];
+  if (!uniqueSubs.includes(activeSubCat)) activeSubCat = "all";
+
+  $("subChips").innerHTML = "";
+  uniqueSubs.forEach((s) => {
+    const btn = document.createElement("button");
+    btn.className = "subchip" + (s === activeSubCat ? " on" : "");
+    btn.textContent = s;
+    btn.onclick = () => {
+      activeSubCat = s;
+      renderCatalogue();
+    };
+    $("subChips").appendChild(btn);
+  });
+
+  const shown = visible.filter((r) => {
+    const mainOk = activeMainCat === "all" || r.main_category === activeMainCat;
+    const subOk = activeSubCat === "all" || r.sub_category === activeSubCat;
+    return mainOk && subOk;
+  });
+
+  $("grid").innerHTML = "";
+  shown.forEach((r) => $("grid").appendChild(makeCard(r)));
+  $("count").textContent = `${shown.length} recipe(s) in ${activeMainCat} / ${activeSubCat} (viewing as ${user || "Guest"})`;
+  syncSQLite();
+}
+
+function showView(view) {
+  ["catalogue", "results"].forEach((v) => $("view-" + v).classList.toggle("hidden", v !== view));
+  window.scrollTo(0, 0);
+}
+
+function builtInSmartSearch(q, visible) {
+  const terms = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const matches = visible.filter((r) => {
+    const blob = `${formatDisplayTitle(r)} ${r.main_category} ${r.sub_category} ${r.ingredients} ${r.steps}`.toLowerCase();
+    return terms.every((t) => blob.includes(t));
+  });
+  return {
+    answer: matches.length
+      ? `Found ${matches.length} matching recipe(s) for "${q}". Click any card to view full instructions, rate, or comment.`
+      : `No exact matches for "${q}" in the catalogue—click "✨ Ask AI for a Recipe" in the top bar to generate a brand-new recipe for it!`,
+    items: matches
+  };
+}
+
+async function runSearch() {
+  const q = $("question").value.trim();
+  if (!q) return;
+  const user = $("activeUser").value.trim();
+  const visible = RECIPES.filter((r) => isVisibleToUser(r, user));
+
+  openResults();
+  $("answer").textContent = "Searching…";
+  $("resultGrid").innerHTML = "";
+  $("sqlBox").classList.add("hidden");
+  $("thinkBox").classList.add("hidden");
+  $("timing").textContent = "";
+
+  const started = performance.now();
+
+  if (!AI.isExternalConnected()) {
+    const res = builtInSmartSearch(q, visible);
+    $("timing").textContent = "Answered in " + ((performance.now() - started) / 1000).toFixed(2) + " s · Built-in Chef AI";
+    $("answer").textContent = res.answer;
+    res.items.forEach((item) => $("resultGrid").appendChild(makeCard(item)));
+    return;
+  }
+
+  AI.settings.think = $("think").checked;
+  if (AI.settings.think) {
+    $("answer").textContent = "Thinking…";
+    $("thinkBox").classList.remove("hidden");
+    $("thinking").textContent = "";
+  }
+
+  try {
+    const r = await AI.sql.answer(q, {
+      rules: RULES,
+      wholeRows: true,
+      onToken: (t) => { $("answer").textContent = t; },
+      onThinking: (t) => { $("thinking").textContent = t; }
+    });
+    $("timing").textContent = "Answered in " + ((performance.now() - started) / 1000).toFixed(1) + " s";
+    if (r.error) {
+      const fb = builtInSmartSearch(q, visible);
+      $("answer").textContent = fb.answer;
+      fb.items.forEach((item) => $("resultGrid").appendChild(makeCard(item)));
+      return;
+    }
+    $("answer").textContent = r.answer;
+    const ids = new Set(r.rows.map((row) => String(row[0])));
+    const matched = visible.filter((item) => ids.has(String(item.id)));
+    matched.forEach((item) => $("resultGrid").appendChild(makeCard(item)));
+    if (r.sql) {
+      $("sql").textContent = r.sql;
+      $("sqlBox").classList.remove("hidden");
+    }
+  } catch (err) {
+    const fb = builtInSmartSearch(q, visible);
+    $("answer").textContent = fb.answer;
+    fb.items.forEach((item) => $("resultGrid").appendChild(makeCard(item)));
+  }
+}
+
+/* Detail Modal with Modify & Delete for Creator */
+function openDetail(id) {
+  const r = RECIPES.find((item) => item.id === id);
+  if (!r) return;
+  const ratingVal = avgRating(r);
+  const user = $("activeUser").value.trim();
+  const canManage = isOwner(r, user);
+
+  const commentsHTML = r.comments.length
+    ? r.comments.map((c) => `
+        <div class="comment-item">
+          <div class="comment-head">
+            <span class="comment-author">${escapeHTML(c.author)}</span>
+            <span>★ ${c.rating}/5</span>
+          </div>
+          <p class="comment-body">${escapeHTML(c.text)}</p>
+        </div>`).join("")
+    : `<p class="sub">No comments yet. Be the first to rate and comment.</p>`;
+
+  $("detailContent").innerHTML = `
+    <div style="font-size:44px;">${escapeHTML(r.image || "🍲")}</div>
+    <h2>${escapeHTML(formatDisplayTitle(r))}</h2>
+    ${styleBlock(r)}
+    <div class="sub">Category: ${escapeHTML(r.main_category)} → ${escapeHTML(r.sub_category)} · ${r.prep_mins} mins${r.servings ? " · serves " + r.servings : ""} · ${escapeHTML(r.visibility)}</div>
+
+    <div class="stats-bar">
+      <span class="pill">★ ${ratingVal ? ratingVal.toFixed(1) : "No ratings"} (${r.ratings.length} rating${r.ratings.length === 1 ? "" : "s"})</span>
+      <span class="pill">👩‍🍳 ${r.used_count} people used this recipe</span>
+      <button class="btn-use" id="markUsedBtn">I Used This Recipe</button>
+      ${canManage ? `<button class="btn-edit" id="editRecipeBtn">✏️ Modify Recipe</button>` : ""}
+      ${canManage ? `<button class="btn-del" id="deleteRecipeBtn">🗑️ Delete Recipe</button>` : ""}
+    </div>
+
+    ${portionsHTML("r", r.ingredients, r.servings || 4, !!r.servings)}
+
+    <div class="sec-title">Full Step-by-Step Method</div>
+    <div class="detail-text">${escapeHTML(r.steps)}</div>
+
+    <div class="sec-title">Rate &amp; Comment</div>
+    <form id="reviewForm">
+      <div class="row-2">
+        <div class="field">
+          <label for="revRating">Your Rating</label>
+          <select id="revRating">
+            <option value="5">5 ★ — Outstanding</option>
+            <option value="4">4 ★ — Very Good</option>
+            <option value="3">3 ★ — Good</option>
+            <option value="2">2 ★ — Fair</option>
+            <option value="1">1 ★ — Poor</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="revAuthor">Your Name</label>
+          <input id="revAuthor" value="${escapeAttr(user || "Guest")}" required>
+        </div>
+      </div>
+      <div class="field">
+        <label for="revComment">Comment / Cooking Notes</label>
+        <textarea id="revComment" required placeholder="Share how it turned out, heat adjustments, or tips..."></textarea>
+      </div>
+      <button type="submit" class="btn-submit">Post Rating &amp; Comment</button>
+    </form>
+
+    <div class="sec-title">Comments (${r.comments.length})</div>
+    <div id="commentsList">${commentsHTML}</div>
+  `;
+
+  bindPortions("r", r.ingredients, r.servings || 4);
+  $("markUsedBtn").onclick = () => {
+    r.used_count += 1;
+    saveState();
+    renderCatalogue();
+    openDetail(r.id);
+  };
+
+  if (canManage && $("editRecipeBtn")) {
+    $("editRecipeBtn").onclick = () => {
+      $("detailBackdrop").classList.add("hidden");
+      openRecipeForm(r);
+    };
+  }
+
+  if (canManage && $("deleteRecipeBtn")) {
+    $("deleteRecipeBtn").onclick = () => {
+      if (!confirm(`Delete "${formatDisplayTitle(r)}"? This cannot be undone.`)) return;
+      RECIPES = RECIPES.filter((item) => item.id !== r.id);
+      saveState();
+      $("detailBackdrop").classList.add("hidden");
+      renderCatalogue();
+    };
+  }
+
+  $("reviewForm").onsubmit = (e) => {
+    e.preventDefault();
+    const score = Number($("revRating").value);
+    const author = $("revAuthor").value.trim() || "Guest";
+    const text = $("revComment").value.trim();
+    if (!text) return;
+    r.ratings.push(score);
+    r.comments.unshift({ author, rating: score, text });
+    saveState();
+    renderCatalogue();
+    openDetail(r.id);
+  };
+
+  $("detailBackdrop").classList.remove("hidden");
+}
+
+/* Add / Modify Recipe Form */
+function openRecipeForm(existing = null) {
+  const user = $("activeUser").value.trim() || "Alex";
+  if (existing) {
+    $("formModalTitle").textContent = "Modify Recipe";
+    $("formModalSubtitle").innerHTML = `Editing <strong>${escapeHTML(formatDisplayTitle(existing))}</strong>.`;
+    $("editId").value = existing.id;
+    $("rDish").value = existing.dish_name;
+    $("rAuthor").value = existing.creator;
+    populateCategorySelects($("rMainCat"), $("rSubCat"), existing.main_category, existing.sub_category);
+    $("rVisibility").value = existing.visibility;
+    $("rEmoji").value = existing.image || "🍲";
+    $("rMins").value = existing.prep_mins;
+    $("rIngredients").value = existing.ingredients;
+    $("rSteps").value = existing.steps;
+  } else {
+    $("formModalTitle").textContent = "Add a Recipe";
+    $("formModalSubtitle").innerHTML = `Saved as <strong>[Dish Name] - added by [Your Name]</strong> with full step-by-step instructions.`;
+    $("editId").value = "";
+    $("rDish").value = "";
+    $("rAuthor").value = user;
+    populateCategorySelects($("rMainCat"), $("rSubCat"), "food", "east african");
+    $("rVisibility").value = "public";
+    $("rEmoji").value = "🍲";
+    $("rMins").value = 30;
+    $("rIngredients").value = "";
+    $("rSteps").value = "";
+  }
+  $("formBackdrop").classList.remove("hidden");
+}
+
+$("recipeForm").onsubmit = (e) => {
+  e.preventDefault();
+  const editId = $("editId").value.trim();
+  const dish_name = $("rDish").value.trim();
+  const creator = $("rAuthor").value.trim() || $("activeUser").value.trim() || "Anonymous";
+  const main_category = $("rMainCat").value;
+  const sub_category = $("rSubCat").value;
+  const visibility = $("rVisibility").value;
+  const image = $("rEmoji").value.trim() || "🍲";
+  const prep_mins = Number($("rMins").value) || 30;
+  const ingredients = $("rIngredients").value.trim();
+  const steps = $("rSteps").value.trim();
+
+  if (visibility === "private") {
+    $("activeUser").value = creator;
+  }
+
+  if (editId) {
+    const idx = RECIPES.findIndex((item) => item.id === editId);
+    if (idx !== -1) {
+      RECIPES[idx] = {
+        ...RECIPES[idx],
+        dish_name,
+        creator,
+        main_category,
+        sub_category,
+        visibility,
+        image,
+        prep_mins,
+        ingredients,
+        steps
+      };
+    }
+  } else {
+    RECIPES.unshift({
+      id: "user-" + Date.now(),
+      dish_name,
+      creator,
+      source_type: "community",
+      visibility,
+      main_category,
+      sub_category,
+      image,
+      prep_mins,
+      used_count: 1,
+      ingredients,
+      steps,
+      ratings: [],
+      comments: []
+    });
+  }
+
+  saveState();
+  $("formBackdrop").classList.add("hidden");
+  renderCatalogue();
+};
+
+/* Ask AI for a Recipe (Does NOT auto-save; shows DONE USING decision bar) */
+$("openAskAi").onclick = () => {
+  pendingAiDraft = null;
+  $("aiPromptInput").value = "";
+  $("aiGeneratedArea").classList.add("hidden");
+  $("aiGeneratedArea").innerHTML = "";
+  initAskAiOptions();
+  $("askAiBackdrop").classList.remove("hidden");
+};
+
+function generateBuiltInDetailedRecipe(prompt, mainCat, subCat) {
+  const cleanTitle = prompt.trim().replace(/\b\w/g, (c) => c.toUpperCase());
+  const lower = prompt.toLowerCase();
+
+  if (lower.includes("popcorn")) {
+    return {
+      dish_name: cleanTitle,
+      prep_mins: 12,
+      image: "🍿",
+      main_category: "snacks",
+      sub_category: "popcorn",
+      ingredients: "100g popping corn kernels, 2 tbsp neutral cooking oil, 35g unsalted butter, 3/4 tsp fine sea salt, optional 1 tbsp brown sugar or smoked paprika",
+      steps: "Step 1: Place a large heavy-bottomed pot with a tight-fitting lid over medium-high heat and pour in 2 tbsp oil along with 3 test kernels.\nStep 2: Cover with the lid and wait 1–2 minutes until all 3 test kernels pop, confirming the oil is at popping temperature.\nStep 3: Lift the pot off the heat, pour in the remaining kernels in an even single layer, cover, and wait 30 seconds off the burner so the kernels heat uniformly without scorching.\nStep 4: Return the pot to medium heat; once rapid popping starts, slide the pot back and forth continuously while holding the lid slightly ajar so steam escapes and the popcorn stays crunchy.\nStep 5: As soon as popping slows to 2–3 seconds between pops, turn off the heat and pour into a wide bowl.\nStep 6: Melt butter in a small pan over low heat for 1 minute, drizzle evenly over the warm popcorn, sprinkle with fine salt (and optional seasoning), toss thoroughly, and serve."
+    };
+  }
+  if (lower.includes("milkshake") || lower.includes("shake")) {
+    return {
+      dish_name: cleanTitle,
+      prep_mins: 7,
+      image: "🥤",
+      main_category: "beverage",
+      sub_category: "milkshake",
+      ingredients: "4 large scoops (320g) cold ice cream, 120ml cold whole milk, flavor mix-ins for " + cleanTitle + ", pinch of salt, whipped cream",
+      steps: "Step 1: Chill your serving glass in the freezer for 5 minutes so the shake stays thick from first sip to last.\nStep 2: Pour 120ml cold whole milk into the blender jar first so the blades turn freely.\nStep 3: Add the cold ice cream scoops, your flavor ingredients for " + cleanTitle + ", and a tiny pinch of salt to sharpen sweetness.\nStep 4: Blend on medium speed for 15–20 seconds—stop as soon as smooth and velvety so friction heat does not melt the ice cream.\nStep 5: Pour into the frosted glass, top with whipped cream, and serve right away."
+    };
+  }
+  if (lower.includes("lemonade")) {
+    return {
+      dish_name: cleanTitle,
+      prep_mins: 12,
+      image: "🍋",
+      main_category: "beverage",
+      sub_category: "lemonade",
+      ingredients: "5 fresh lemons (180ml fresh juice), 100g sugar, 150ml water for syrup, flavor infusions for " + cleanTitle + ", 650ml cold water, ice cubes",
+      steps: "Step 1: Combine sugar, 150ml water, and aromatic infusions in a small saucepan over medium heat, stirring for 3–4 minutes until the sugar dissolves into a clear syrup.\nStep 2: Lower the burner to low heat and simmer gently for 2 minutes, then remove from heat and cool to room temperature.\nStep 3: Strain the cooled syrup into a large pitcher, stir in freshly squeezed lemon juice and 650ml cold water, taste for sweet-tart balance, and serve over ice."
+    };
+  }
+  if (lower.includes("cake") || lower.includes("pastry") || lower.includes("croissant") || lower.includes("pie") || lower.includes("tart")) {
+    return {
+      dish_name: cleanTitle,
+      prep_mins: 45,
+      image: "🍰",
+      main_category: "cakes & pastries",
+      sub_category: lower.includes("cake") ? "cakes" : "pastries",
+      ingredients: "200g softened unsalted butter, 200g caster sugar, 200g flour, 4 room-temperature eggs, 1 tsp baking powder, 2 tsp vanilla extract, pinch of salt, filling/topping for " + cleanTitle,
+      steps: "Step 1: Preheat the oven to 180°C (160°C fan) and grease and line your baking tin or tray with parchment paper.\nStep 2: Cream softened butter and sugar together on medium-high speed for 3–4 minutes until light, pale, and airy.\nStep 3: Beat in the room-temperature eggs one at a time on medium speed so the batter stays emulsified, then add vanilla extract.\nStep 4: Sift dry ingredients over the bowl and fold gently by hand until no flour pockets remain—do not overbeat.\nStep 5: Bake on the middle shelf for 22–28 minutes until golden and a skewer inserted in the center emerges clean; cool on a wire rack before finishing."
+    };
+  }
+
+  const emojiMap = { beverage: "🥤", snacks: "🍿", "cakes & pastries": "🍰", food: "🍲" };
+  return {
+    dish_name: cleanTitle,
+    prep_mins: 35,
+    image: emojiMap[mainCat] || "🍲",
+    main_category: mainCat,
+    sub_category: subCat,
+    ingredients: `Main protein or base for ${cleanTitle} (4 portions), 2 tbsp cooking oil or butter, 1 medium onion finely diced, 3 cloves garlic minced, 1 tbsp grated fresh ginger, 2 tsp signature spices for ${subCat}, 200ml stock or sauce base, salt, black pepper, fresh herbs`,
+    steps: `Step 1: Measure and prep all ingredients for ${cleanTitle} before heating the pan so every step goes in at the exact right moment.\nStep 2: Place a heavy-bottomed skillet or pot over medium-high heat with 1 tbsp oil until shimmering. Sear the primary ingredients for 3–4 minutes until lightly golden on the exterior, then transfer to a plate.\nStep 3: Reduce the burner to medium heat, add remaining 1 tbsp oil or butter, and sauté diced onions for 6–7 minutes until soft and translucent.\nStep 4: Add minced garlic, ginger, and ground spices; stir continuously over medium heat for 45–60 seconds until fragrant without burning.\nStep 5: Pour in your liquid or sauce base, scrape up browned bits from the bottom, and bring to a gentle simmer over medium-low heat for 8 minutes.\nStep 6: Return the seared main ingredients to the pan, lower the burner to low heat, cover, and cook gently for 10–14 minutes until tender and cooked through.\nStep 7: Taste and adjust salt, turn off the heat, garnish with fresh herbs, and serve warm.`
+  };
+}
+
+function renderAiDraftView() {
+  if (!pendingAiDraft) return;
+  const user = $("activeUser").value.trim() || "Alex";
+  $("aiGeneratedArea").innerHTML = `
+    <div class="ai-recipe-card">
+      ${pendingAiDraft._notice || ""}
+      <div style="font-size:40px;">${escapeHTML(pendingAiDraft.image || "🍲")}</div>
+      <h3 style="font-family:'Space Grotesk',sans-serif; margin:6px 0 4px; font-size:21px;">${escapeHTML(pendingAiDraft.dish_name)}</h3>
+      ${styleBlock(pendingAiDraft)}
+      <div class="sub">Category: ${escapeHTML(pendingAiDraft.main_category)} → ${escapeHTML(pendingAiDraft.sub_category)} · ${pendingAiDraft.prep_mins} mins${pendingAiDraft.servings ? " · serves " + pendingAiDraft.servings : ""} · Generated for ${escapeHTML(user)}</div>
+
+      ${portionsHTML("d", pendingAiDraft.ingredients, pendingAiDraft.servings || 4, !!pendingAiDraft.servings)}
+
+      <div class="sec-title">Complete Step-by-Step Instructions</div>
+      <div class="detail-text">${escapeHTML(pendingAiDraft.steps)}</div>
+
+      <div class="done-using-bar">
+        <button type="button" class="btn-done-using" id="doneUsingBtn">DONE USING</button>
+        <div id="doneDecisionPanel" class="decision-panel hidden">
+          <div class="decision-box">
+            <h4>Liked the recipe?</h4>
+            <p>Keep it in your recipe book under <strong>${escapeHTML(pendingAiDraft.dish_name)} - added by ${escapeHTML(user)}</strong>.</p>
+            <div class="decision-actions">
+              <button type="button" class="btn-save-priv" id="saveAiPrivateBtn">🔒 Save for yourself (Private)</button>
+              <button type="button" class="btn-save-pub" id="saveAiPublicBtn">🌍 Save for everyone to use and enjoy (Public)</button>
+            </div>
+          </div>
+          <div class="decision-box">
+            <h4>Did not like the recipe?</h4>
+            <p>Remove this generated recipe without saving it to the app.</p>
+            <button type="button" class="btn-discard" id="deleteAiDraftBtn">🗑️ Delete recipe</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+  $("aiGeneratedArea").classList.remove("hidden");
+  bindPortions("d", pendingAiDraft.ingredients, pendingAiDraft.servings || 4);
+
+  $("doneUsingBtn").onclick = () => {
+    $("doneDecisionPanel").classList.remove("hidden");
+    $("doneDecisionPanel").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  };
+
+  const commitAiDraft = (visibility) => {
+    const creator = $("activeUser").value.trim() || "Alex";
+    RECIPES.unshift({
+      id: "user-ai-" + Date.now(),
+      dish_name: pendingAiDraft.dish_name,
+      creator,
+      source_type: "community",
+      visibility,
+      main_category: pendingAiDraft.main_category,
+      sub_category: pendingAiDraft.sub_category,
+      image: pendingAiDraft.image || "🍲",
+      prep_mins: pendingAiDraft.prep_mins || 30,
+      servings: pendingAiDraft.servings || null,
+      style: pendingAiDraft.style || "",
+      style_note: pendingAiDraft.style_note || "",
+      used_count: 1,
+      ingredients: pendingAiDraft.ingredients,
+      steps: pendingAiDraft.steps,
+      ratings: [],
+      comments: []
+    });
+    saveState();
+    pendingAiDraft = null;
+    $("askAiBackdrop").classList.add("hidden");
+    renderCatalogue();
+  };
+
+  $("saveAiPrivateBtn").onclick = () => commitAiDraft("private");
+  $("saveAiPublicBtn").onclick = () => commitAiDraft("public");
+  $("deleteAiDraftBtn").onclick = () => {
+    pendingAiDraft = null;
+    $("aiGeneratedArea").classList.add("hidden");
+    $("aiGeneratedArea").innerHTML = "";
+    $("aiPromptInput").value = "";
+  };
+}
+
+/* ───────── AI routing: your tunnel FIRST, built-in AI (Claude) as backup ───────── */
+const LS = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+};
+const AI_STATE = { tunnel: "untested", reason: "" };   // untested | ok | failed
+const hasBuiltInClaude = () => Boolean(window.claude && window.claude.use);
+const skipTunnel = () => $("skipTunnel").checked;
+
+function refreshAiStatus() {
+  const url = $("url").value.trim();
+  const builtIn = hasBuiltInClaude();
+  const noBuiltIn = builtIn ? "" : " The built-in AI is not available in this copy of the page (open its claude.ai link to use it).";
+  let cls, btn, msg, badge;
+  if (skipTunnel() || !url) {
+    cls = "info"; badge = skipTunnel() ? "Skipped" : "Not set";
+    btn = builtIn ? "🔵 Built-in AI" : "🟠 No AI connected";
+    msg = (skipTunnel() ? "Tunnel skipped, so the built-in AI is used." : "No tunnel URL yet, so the built-in AI is used. Add your tunnel URL to have it tried first.") + noBuiltIn;
+  } else if (AI_STATE.tunnel === "ok") {
+    cls = "ok"; badge = "Connected"; btn = "🟢 Your tunnel";
+    msg = "Connected to your tunnel. Recipes are written by your Colab model. If it stops responding I will tell you and switch to the built-in AI.";
+  } else if (AI_STATE.tunnel === "failed") {
+    cls = "warn"; badge = "Not working"; btn = builtIn ? "🟠 Tunnel down → built-in AI" : "🔴 Tunnel down";
+    msg = "Your tunnel is not working (" + AI_STATE.reason + "). " + (builtIn ? "The built-in AI (Claude) is being used instead." : "Only a basic offline template is available until it is fixed.") ;
+  } else {
+    cls = "info"; badge = "Untested"; btn = "⏳ Tunnel not tested yet";
+    msg = "Tunnel URL saved. It will be tried first the next time you ask for a recipe." + noBuiltIn;
+  }
+  $("openAiSettings").textContent = btn;
+  $("aiBanner").className = "ai-banner " + cls; $("aiBanner").textContent = msg;
+  $("aiRoute").className = "ai-banner " + cls;
+  $("aiRoute").textContent = (cls === "ok" ? "Using: your tunnel (option 1). " : cls === "warn" ? "Tunnel is down — using: built-in AI (option 2). " : "Using: built-in AI (option 2). ") + (cls === "ok" ? "" : "");
+  $("tunnelBadge").textContent = badge;
+  $("builtinBadge").textContent = builtIn ? "Available" : "Not available here";
+}
+
+function fillModels(names) {
+  if (!names || !names.length) return;
+  const saved = LS.get("ollama_model", "");
+  const pick = names.includes(saved) ? saved : names.includes(AI.settings.chatModel) ? AI.settings.chatModel : names[0];
+  AI.settings.chatModel = pick;
+  $("modelSel").innerHTML = names.map((n) => `<option value="${escapeAttr(n)}"${n === pick ? " selected" : ""}>${escapeHTML(n)}</option>`).join("");
+}
+async function ensureTunnel() {
+  const url = $("url").value.trim();
+  if (skipTunnel() || !url) return false;
+  if (AI.isExternalConnected()) return true;
+  try { fillModels(await AI.connect(url)); AI_STATE.tunnel = "ok"; AI_STATE.reason = ""; return true; }
+  catch (err) { AI_STATE.tunnel = "failed"; AI_STATE.reason = AI.explain(err); return false; }
+}
+
+/* ───────── Portions: exact scaling of ingredient amounts ───────── */
+const UFRAC = { "½": .5, "¼": .25, "¾": .75, "⅓": 1 / 3, "⅔": 2 / 3, "⅛": .125 };
+function readQty(t) {
+  let m = t.match(/^(\d+)\s+(\d+)\/(\d+)/); if (m) return { v: +m[1] + m[2] / m[3], len: m[0].length };
+  m = t.match(/^(\d+)\/(\d+)/); if (m) return { v: m[1] / m[2], len: m[0].length };
+  m = t.match(/^(\d+(?:\.\d+)?)([½¼¾⅓⅔⅛])?/); if (m) return { v: +m[1] + (UFRAC[m[2]] || 0), len: m[0].length };
+  m = t.match(/^([½¼¾⅓⅔⅛])/); if (m) return { v: UFRAC[m[1]], len: 1 };
+  return null;
+}
+function fmtQty(v) {
+  const whole = Math.floor(v + 1e-9), frac = v - whole;
+  const steps = [[0, ""], [.25, "¼"], [1 / 3, "⅓"], [.5, "½"], [2 / 3, "⅔"], [.75, "¾"], [1, "+1"]];
+  const best = steps.reduce((x, y) => (Math.abs(y[0] - frac) < Math.abs(x[0] - frac) ? y : x));
+  if (Math.abs(best[0] - frac) > 0.04) return String(Math.round(v * 10) / 10);
+  if (best[1] === "+1") return String(whole + 1);
+  return String((whole || "") + best[1]) || "0";
+}
+function niceQty(v, unit) {
+  unit = (unit || "").toLowerCase();
+  if (unit === "g" || unit === "ml") return v >= 100 ? Math.round(v / 5) * 5 : v >= 20 ? Math.round(v) : Math.round(v * 2) / 2;
+  if (unit === "kg" || unit === "l") return Math.round(v * 20) / 20;
+  if (["tsp", "tbsp", "cup", "cups"].includes(unit)) return Math.max(.25, Math.round(v * 4) / 4);
+  return v >= 3 ? Math.round(v) : Math.max(.5, Math.round(v * 2) / 2);
+}
+function scaleSeg(line, f) {
+  const q1 = readQty(line); if (!q1) return line;
+  let rest = line.slice(q1.len), q2 = null;
+  const dash = rest.match(/^\s*[–-]\s*/);
+  if (dash) { q2 = readQty(rest.slice(dash[0].length)); if (q2) rest = rest.slice(dash[0].length + q2.len); }
+  const unit = (rest.match(/^\s*([A-Za-z]+)/) || [])[1];
+  return fmtQty(niceQty(q1.v * f, unit)) + (q2 ? "–" + fmtQty(niceQty(q2.v * f, unit)) : "") + rest;
+}
+function scaleLine(line, f) { return Math.abs(f - 1) < 1e-9 ? line : line.split(" + ").map((p) => scaleSeg(p, f)).join(" + "); }
+function ingLines(str) {
+  const t = String(str || "");
+  return (t.includes("\n") ? t.split("\n") : t.split(/,\s*(?![^()]*\))/)).map((x) => x.trim()).filter(Boolean);
+}
+function ingListHTML(ing, f) { return '<ul class="ing-ul">' + ingLines(ing).map((l) => "<li>" + escapeHTML(scaleLine(l, f)) + "</li>").join("") + "</ul>"; }
+function portionsHTML(p, ing, base, known) {
+  return `<div class="sec-title">Ingredients <span class="pc-for">· for <b id="${p}Cnt">${base}</b> portions</span></div>
+    <div class="portion-bar"><span>Portions</span>
+      <button type="button" class="pc-btn" id="${p}Minus" aria-label="Fewer portions">−</button>
+      <span class="pc-val" id="${p}Val">${base}</span>
+      <button type="button" class="pc-btn" id="${p}Plus" aria-label="More portions">+</button>
+      <button type="button" class="pc-reset" id="${p}Reset">Reset to ${base}</button></div>
+    <div id="${p}Ing">${ingListHTML(ing, 1)}</div>
+    <p class="sub" style="margin:6px 0 0;">${known ? "" : "Original portion count was not recorded, so " + base + " is assumed. "}Amounts update as you change portions. For very big changes, adjust pan size and cooking time too.</p>`;
+}
+function bindPortions(p, ing, base) {
+  let n = base;
+  const draw = () => {
+    $(p + "Cnt").textContent = n; $(p + "Val").textContent = n;
+    $(p + "Ing").innerHTML = ingListHTML(ing, n / base);
+  };
+  $(p + "Minus").onclick = () => { n = Math.max(1, n - 1); draw(); };
+  $(p + "Plus").onclick = () => { n = Math.min(48, n + 1); draw(); };
+  $(p + "Reset").onclick = () => { n = base; draw(); };
+}
+function styleBlock(r) {
+  if (!r.style) return "";
+  return `<div class="style-line">🍽 This is the recipe: <strong>${escapeHTML(r.dish_name)}</strong> · ${escapeHTML(r.style)}</div>` +
+    (r.style_note ? `<div class="sub style-note">${escapeHTML(r.style_note)}</div>` : "");
+}
+function initAskAiOptions() {
+  $("aiMainCat").innerHTML = Object.keys(CATEGORY_TREE).map((m) => `<option value="${escapeAttr(m)}">${escapeHTML(m)}</option>`).join("");
+  $("aiSubCat").innerHTML = '<option value="">No regional style</option>' + CUISINE_NAMES.map((c) => `<option value="${escapeAttr(c)}">${escapeHTML(c)}</option>`).join("");
+  $("aiChef").innerHTML = '<option value="">No chef style</option>' + CHEF_NAMES.map((c) => `<option value="${escapeAttr(c)}">${escapeHTML(c)}</option>`).join("") + '<option value="__other">Other chef: type a name…</option>';
+  $("aiChefOther").classList.add("hidden");
+}
+$("aiChef").onchange = () => $("aiChefOther").classList.toggle("hidden", $("aiChef").value !== "__other");
+
+/* ───────── Recipe prompt, validation, generation ───────── */
+const UNITS = ["g", "kg", "ml", "l", "tsp", "tbsp", "cup", "pinch", "clove", "piece", ""];
+const SKIP_WORDS = ["large", "small", "medium", "fresh", "plain", "ground", "whole", "dried", "extra", "virgin", "unsalted", "salted", "boneless", "skinless", "cold", "hot", "warm", "good", "finely", "freshly", "black", "white", "red", "green", "sweet", "light", "dark", "cooked", "raw", "ripe", "thick", "thin", "soft", "hard"];
+
+function styleContext(cuisine, chef) {
+  const cu = cuisine ? `CUISINE / REGION: ${cuisine}. Typical traits: ${CUISINES[cuisine]}.` : "CUISINE / REGION: none requested.";
+  const ch = chef ? `CHEF STYLE: ${chef.name}. ${chef.style ? "Known for: " + chef.style + "." : "You may not know this chef well: only use traits you are sure about."}` : "CHEF STYLE: none requested.";
+  return cu + "\n" + ch;
+}
+const JSON_SHAPE = `{"dish_name":"Example Stew","image":"🍲","prep_mins":45,"servings":4,"plan":"One sentence naming every component of the dish and its main quantities.","style_note":"Uses ... because ...","style_traits":["trait 1","trait 2","trait 3"],"ingredients":[{"amount":600,"unit":"g","item":"chicken thighs","note":"cut into 3 cm pieces"},{"amount":2,"unit":"","item":"large eggs","note":""},{"amount":1.5,"unit":"tsp","item":"fine salt","note":""}],"steps":["Heat 2 tbsp oil in a 28 cm frying pan over medium-high heat for 1 minute until shimmering. Add the chicken and sear 4 minutes per side until deep golden."],"tips":["..."]}`;
+
+function recipePrompt(dish, mainCat, cuisine, chef, problems) {
+  return `You are a professional recipe developer and food editor. Write ONE accurate, cookable recipe for: "${dish}" (category: ${mainCat}).
+${styleContext(cuisine, chef)}
+
+THINK FIRST (put it in "plan"): list every component a proper version of this dish needs (for example a shepherd's pie needs a seasoned meat filling AND a mashed potato topping of about 200–250 g potato per portion) and the main quantities.
+
+STYLE RULES
+- Reflect the cuisine and chef for real: choose at least 3 style traits (signature ingredients, seasonings or techniques) and put them in "style_traits". Each trait must appear as an actual listed ingredient or a named technique in the steps. Explain them in "style_note" (1–2 sentences).
+- It must still be a real, sensible version of "${dish}". Do not put the chef's name in the dish name. Never say it is the chef's published recipe and never copy book or show text. If you do not reliably know the chef's style, say so in style_note and rely on the cuisine.
+
+AMOUNT RULES
+- Write for exactly 4 portions.
+- Every ingredient has a numeric "amount", a "unit" and an "item". Allowed units: g, kg, ml, l, tsp, tbsp, cup, pinch, clove, piece, or "" for countable things like eggs. Never write "to taste", "some" or "a splash": salt, pepper, oil and water also get numbers.
+- Every quantity you list must be used in full in the steps, and the amounts named in the steps must match the list (do not list 150 ml oil and use 1 tbsp). Do not list anything you do not use.
+- Use proven ratios (rice to water, flour to liquid to fat in doughs and batters, about 150–200 g meat or fish per portion, salt about 1% of the food weight or less).
+
+METHOD RULES
+- 6 to 14 steps in a realistic order (do not preheat the oven or line a dish before it is needed). Every step gives the heat level (low, medium, high) or oven temperature in °C and °F, the exact time, and how to tell it is done. Name pan or tin sizes where they matter.
+- Food safety: poultry 74°C / 165°F, minced meat 71°C / 160°F, pork and beef 63°C / 145°F, fish 63°C / 145°F.
+${problems && problems.length ? "\nFIX NEEDED. Your previous attempt had these problems, rewrite the whole recipe and fix every one:\n- " + problems.join("\n- ") + "\n" : ""}
+Return ONLY valid JSON, no markdown, in exactly this shape (example values shown):
+${JSON_SHAPE}`;
+}
+
+function reviewPrompt(raw, problems, dish, mainCat, cuisine, chef) {
+  return `You are a strict head chef auditing a recipe draft for "${dish}" (category: ${mainCat}).
+${styleContext(cuisine, chef)}
+
+Audit the draft and return the COMPLETE corrected recipe. Check each point:
+1. The dish is built properly with every component a real version needs (for a shepherd's pie: seasoned filling plus a boiled and mashed potato topping, about 200–250 g potato per portion).
+2. Every listed quantity is used in full in the steps and the amounts in the steps match the list.
+3. The order of steps is realistic (no oven preheating or dish lining before the filling is cooked).
+4. The cuisine and chef style are real ingredients and techniques, listed in "style_traits" and used in the recipe, not just words.
+5. Amounts are realistic for 4 portions, seasoning is balanced, and every step has heat, time and a doneness cue.
+${problems.length ? "Problems already found by an automatic check, fix all of them:\n- " + problems.join("\n- ") + "\n" : ""}
+DRAFT:
+${raw}
+
+Return ONLY the corrected JSON, same shape as the draft (keys: dish_name, image, prep_mins, servings, plan, style_note, style_traits, ingredients, steps, tips).`;
+}
+
+const UNIT_ML = { tsp: 5, tbsp: 15, cup: 240, ml: 1, l: 1000 }, UNIT_G = { g: 1, kg: 1000 };
+const REMAIN = /\b(remaining|rest of|the rest|reserved|divided|half|all of|leftover)\b/;
+const DISH_RULES = [
+  { re: /shepherd|cottage pie/i, need: /mash/i, msg: "a shepherd's or cottage pie needs a boiled and mashed potato topping" },
+  { re: /lasagn/i, need: /b[ée]chamel|white sauce/i, msg: "lasagne needs a béchamel or white sauce layer" },
+  { re: /risotto/i, need: /stock|broth/i, msg: "risotto needs hot stock added gradually" },
+  { re: /pizza|bread|loaf|buns?\b|naan/i, need: /yeast|baking powder|sourdough|bicarbonate/i, msg: "this bread or dough needs a raising agent (yeast or baking powder)" },
+  { re: /cake|sponge|brownie|muffin|cookie/i, need: /bake|oven/i, msg: "this bake needs an oven temperature and baking time" },
+  { re: /curry|stew|soup|chili/i, need: /simmer/i, msg: "this dish needs a simmering stage with a time" }
+];
+function escRe(x) { return x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
+const STOP = ["and", "the", "with", "for", "cut", "into", "of"];
+function sigWords(t) { return (String(t).toLowerCase().match(/[a-zà-ÿ]{3,}/g) || []).filter((x) => !SKIP_WORDS.includes(x) && !STOP.includes(x)); }
+function stemOf(w) { w = w.replace(/(ing|ed|es|s)$/, ""); return w.length > 5 ? w.slice(0, w.length - 1) : w; }
+function hasWord(text, stem) { return new RegExp("\\b" + escRe(stem)).test(text); }
+
+function checkRecipe(items, steps, j, dish, cuisine, chef, problems) {
+  const stepsText = steps.join(" ").toLowerCase();
+  const ingText = items.map((it) => it.item).join(" ").toLowerCase();
+  const sentences = stepsText.split(/(?<=[.!?])\s+/);
+  const groups = {};
+  items.forEach((it) => {
+    const ws = sigWords(it.item); if (!ws.length) return;
+    if (!ws.some((w) => hasWord(stepsText, stemOf(w)))) { problems.push('"' + it.item + '" is listed but never used in the steps'); return; }
+    if (!(it.amount > 0)) return;
+    const fam = UNIT_ML[it.unit] ? UNIT_ML : UNIT_G[it.unit] ? UNIT_G : null; if (!fam) return;
+    const head = stemOf(ws[ws.length - 1]), key = head + (fam === UNIT_ML ? "v" : "w");
+    const g = groups[key] || (groups[key] = { head, fam, listed: 0, names: [] });
+    g.listed += it.amount * fam[it.unit]; g.names.push(it.item);
+  });
+  Object.values(groups).forEach((g) => {
+    if (sentences.some((st) => hasWord(st, g.head) && REMAIN.test(st))) return;
+    const re = new RegExp("(\\d+(?:\\.\\d+)?)\\s*(kg|g|ml|l|tsp|tbsp|cup)s?\\s+(?:of\\s+)?(?:(?!and\\b)[a-zà-ÿ-]+\\s+){0,3}?\\b" + escRe(g.head), "g");
+    let used = 0, mm;
+    while ((mm = re.exec(stepsText))) { if (g.fam[mm[2]]) used += +mm[1] * g.fam[mm[2]]; }
+    if (used > 0 && (used < g.listed * 0.6 || used > g.listed * 1.4)) {
+      const u = g.fam === UNIT_ML ? "ml" : "g";
+      problems.push('"' + g.names.join(" + ") + '": the list adds up to ' + Math.round(g.listed) + " " + u + " but the steps use about " + Math.round(used) + " " + u + ", make them match");
+    }
+  });
+  const all = ingText + " " + stepsText;
+  DISH_RULES.forEach((r) => { if (r.re.test(dish) && !r.need.test(all)) problems.push(r.msg); });
+  if (/shepherd|cottage pie/i.test(dish)) {
+    const pot = items.filter((it) => /potato/i.test(it.item) && it.unit === "g").reduce((n, it) => n + it.amount, 0);
+    if (pot < 700) problems.push("the potato topping is too small (" + pot + " g); use about 900 g of potatoes for 4 portions");
+  }
+  if (cuisine || chef) {
+    const traits = (Array.isArray(j.style_traits) ? j.style_traits : []).map(String);
+    if (traits.length < 3) problems.push('"style_traits" must list at least 3 signature ingredients or techniques of the requested style');
+    traits.forEach((t) => {
+      const ws = sigWords(t); if (ws.length && !ws.some((w) => hasWord(all, stemOf(w)))) problems.push('style trait "' + t + '" does not appear in the ingredients or steps');
+    });
+  }
+}
+
+function parseAiRecipe(text, mainCat, cuisine, chef) {
+  const m = String(text).match(/\{[\s\S]*\}/);
+  if (!m) throw new Error("The AI did not return a recipe.");
+  const j = JSON.parse(m[0]);
+  const problems = [];
+  const toList = (v) => (Array.isArray(v) ? v : String(v || "").split("\n")).map((x) => String(x).trim()).filter(Boolean);
+  const steps = toList(j.steps);
+  const raw = Array.isArray(j.ingredients) ? j.ingredients : [];
+  if (!j.dish_name || raw.length < 2 || steps.length < 3) throw new Error("The AI returned an incomplete recipe.");
+  const base = Number(j.servings) > 0 ? Number(j.servings) : 4;
+  const f = 4 / base;
+  const items = raw.map((x) => {
+    if (typeof x === "string") { if (!/[\d½¼¾⅓⅔]/.test(x)) problems.push('ingredient "' + x + '" has no numeric amount'); return { line: x, item: x, amount: 0, unit: "" }; }
+    const amount = Number(x.amount), unit = String(x.unit || "").toLowerCase().trim(), item = String(x.item || "").trim();
+    if (!(amount > 0)) problems.push('ingredient "' + item + '" has no numeric amount');
+    if (!UNITS.includes(unit)) problems.push('ingredient "' + item + '" uses the unit "' + unit + '" (use g, kg, ml, l, tsp, tbsp, cup, pinch, clove, piece or empty)');
+    const q = amount > 0 ? fmtQty(niceQty(amount * f, ["", "piece", "clove", "pinch"].includes(unit) ? "" : unit)) : "?";
+    const note = String(x.note || "").trim();
+    return { line: q + (unit ? " " + unit : "") + " " + item + (note ? ", " + note : ""), item, amount: amount * f, unit };
+  });
+  if (steps.length < 6) problems.push("only " + steps.length + " steps, write at least 6 complete steps");
+  steps.forEach((st, i) => { if (!/\d/.test(st)) problems.push("step " + (i + 1) + " has no time or temperature"); });
+  checkRecipe(items, steps, j, String(j.dish_name), cuisine, chef, problems);
+  const tips = toList(j.tips);
+  const traits = toList(j.style_traits);
+  const style = [cuisine ? cuisine + " style" : "", chef ? chef.name + " style" : ""].filter(Boolean).join(" · ");
+  return {
+    problems, raw: m[0],
+    draft: {
+      dish_name: String(j.dish_name).trim(),
+      prep_mins: Number(j.prep_mins) || 30,
+      servings: 4,
+      image: String(j.image || "🍲").slice(0, 4),
+      main_category: mainCat,
+      sub_category: cuisine ? cuisine.toLowerCase() : "general",
+      style,
+      style_note: String(j.style_note || "").trim() + (traits.length && style ? " Style traits used: " + traits.join(", ") + "." : ""),
+      ingredients: items.map((it) => it.line).join("\n"),
+      steps: steps.map((st, i) => (/^step\s*\d+/i.test(st) ? st : "Step " + (i + 1) + ": " + st)).join("\n") + (tips.length ? "\n\nTips: " + tips.join(" ") : "")
+    }
+  };
+}
+
+async function askModel(which, prompt) {
+  if (which === "tunnel") return await AI.ask(prompt, { think: false, format: "json", extra: { num_predict: 3500, num_ctx: 8192 } });
+  const sample = await window.claude.use("sample");
+  if (!sample) throw new Error("Built-in AI is not available.");
+  return (await sample(prompt, { modelTier: "complex", cache: false })).text;
+}
+
+async function generateWith(which, dish, mainCat, cuisine, chef) {
+  const btn = $("askAiSubmitBtn");
+  btn.textContent = "Writing the draft…";
+  let r = parseAiRecipe(await askModel(which, recipePrompt(dish, mainCat, cuisine, chef)), mainCat, cuisine, chef);
+  const better = (x, y) => (x.problems.length <= y.problems.length ? x : y);
+  if ($("reviewPass").checked || r.problems.length) {
+    try {
+      btn.textContent = "Checking amounts, method and style…";
+      r = better(parseAiRecipe(await askModel(which, reviewPrompt(r.raw, r.problems, dish, mainCat, cuisine, chef)), mainCat, cuisine, chef), r);
+    } catch (err) {}
+  }
+  if (r.problems.length) {
+    try {
+      btn.textContent = "Fixing the last problems…";
+      r = better(parseAiRecipe(await askModel(which, recipePrompt(dish, mainCat, cuisine, chef, r.problems.slice(0, 8))), mainCat, cuisine, chef), r);
+    } catch (err) {}
+  }
+  return r;
+}
+
+function noticeHTML(cls, text) { return `<div class="ai-notice ${cls}">${escapeHTML(text)}</div>`; }
+
+$("askAiForm").onsubmit = async (e) => {
+  e.preventDefault();
+  const prompt = $("aiPromptInput").value.trim();
+  const main_category = $("aiMainCat").value;
+  const cuisine = $("aiSubCat").value;
+  let chef = null;
+  if ($("aiChef").value === "__other") { const n = $("aiChefOther").value.trim(); if (n) chef = { name: n, style: "" }; }
+  else if ($("aiChef").value) chef = { name: $("aiChef").value, style: CHEFS[$("aiChef").value] };
+  if (!prompt) return;
+
+  $("askAiSubmitBtn").textContent = "Generating…";
+  $("askAiSubmitBtn").disabled = true;
+
+  let result = null, source = "", tunnelWasTried = false, builtInReason = "";
+
+  // Option 1: your tunnel, always first
+  if (await ensureTunnel()) {
+    tunnelWasTried = true;
+    try { result = await generateWith("tunnel", prompt, main_category, cuisine, chef); source = "tunnel"; AI_STATE.tunnel = "ok"; }
+    catch (err) { AI.disconnect(); AI_STATE.tunnel = "failed"; AI_STATE.reason = AI.explain(err); }
+  } else if ($("url").value.trim() && !skipTunnel()) { tunnelWasTried = true; }
+
+  // Option 2: built-in AI
+  if (!result && hasBuiltInClaude()) {
+    try { result = await generateWith("claude", prompt, main_category, cuisine, chef); source = "builtin"; }
+    catch (err) { builtInReason = (err && (err.message || err.code)) || "unknown error"; }
+  }
+
+  let draft, notice;
+  if (result) {
+    draft = result.draft;
+    const check = result.problems.length ? " Please double-check before cooking: " + result.problems.slice(0, 4).join("; ") + "." : "";
+    const chefNote = chef && !chef.style ? " The chef style comes from the AI’s own knowledge, so treat it as an approximation." : "";
+    if (source === "tunnel") notice = noticeHTML(check ? "warn" : "ok", "✅ Written by your tunnel (option 1)." + chefNote + check);
+    else if (tunnelWasTried) notice = noticeHTML("warn", "⚠️ Your tunnel is not working (" + AI_STATE.reason + "). This recipe was written by the built-in AI (option 2) instead." + chefNote + check);
+    else notice = noticeHTML(check ? "warn" : "info", "ℹ️ No tunnel connected, so the built-in AI (option 2) wrote this recipe." + chefNote + check);
+  } else {
+    draft = generateBuiltInDetailedRecipe(prompt, main_category, cuisine ? cuisine.toLowerCase() : "general");
+    draft.style = ""; draft.servings = 4;
+    notice = noticeHTML("warn", "⚠️ " + (tunnelWasTried ? "Your tunnel is not working (" + AI_STATE.reason + ") and " : "") +
+      (hasBuiltInClaude() ? "the built-in AI failed (" + builtInReason + ")." : "the built-in AI is not available in this copy of the page.") +
+      " This is a basic offline template: amounts are approximate and the cuisine and chef style were NOT applied. Do not rely on it.");
+  }
+  draft._notice = notice;
+
+  pendingAiDraft = draft;
+  refreshAiStatus();
+  $("askAiSubmitBtn").textContent = "Generate Recipe";
+  $("askAiSubmitBtn").disabled = false;
+  renderAiDraftView();
+};
+
+function escapeHTML(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function escapeAttr(str) {
+  return escapeHTML(str).replace(/'/g, "&#39;");
+}
+
+/* Modal & Connection Wiring */
+$("openAddRecipe").onclick = () => openRecipeForm(null);
+$("closeForm").onclick = () => $("formBackdrop").classList.add("hidden");
+$("closeDetail").onclick = () => $("detailBackdrop").classList.add("hidden");
+$("closeAskAi").onclick = () => $("askAiBackdrop").classList.add("hidden");
+$("openAiSettings").onclick = () => $("aiSettingsBackdrop").classList.remove("hidden");
+$("closeAiSettings").onclick = () => $("aiSettingsBackdrop").classList.add("hidden");
+
+$("activeUser").oninput = renderCatalogue;
+$("ask").onclick = runSearch;
+$("question").onkeydown = (e) => { if (e.key === "Enter") runSearch(); };
+// PWA 4: the phone's Back button closes the results instead of the app
+function openResults() {
+  if (!history.state || history.state.view !== "results") history.pushState({ view: "results" }, "");
+  showView("results");
+}
+window.addEventListener("popstate", () => showView("catalogue"));
+$("back").onclick = () => history.back();
+
+$("url").value = LS.get("ollama_url", "");
+$("skipTunnel").checked = LS.get("skip_tunnel", "0") === "1";
+$("connect").onclick = async () => {
+  LS.set("ollama_url", $("url").value.trim());
+  AI.disconnect(); AI_STATE.tunnel = "untested";
+  $("aiBanner").className = "ai-banner info"; $("aiBanner").textContent = "⏳ Testing your tunnel…";
+  const ok = await ensureTunnel();
+  if (!ok && $("url").value.trim() && !skipTunnel()) AI_STATE.tunnel = "failed";
+  refreshAiStatus();
+};
+$("modelSel").onchange = () => { AI.settings.chatModel = $("modelSel").value; LS.set("ollama_model", $("modelSel").value); };
+$("reviewPass").checked = LS.get("review_pass", "1") === "1";
+$("reviewPass").onchange = () => LS.set("review_pass", $("reviewPass").checked ? "1" : "0");
+$("skipTunnel").onchange = () => { LS.set("skip_tunnel", skipTunnel() ? "1" : "0"); if (skipTunnel()) AI.disconnect(); refreshAiStatus(); };
+$("url").oninput = () => { AI_STATE.tunnel = "untested"; AI.disconnect(); refreshAiStatus(); };
+$("openAiSettings").addEventListener("click", refreshAiStatus);
+$("openAskAi").addEventListener("click", refreshAiStatus);
+
+/* Light / dark mode */
+function currentTheme() {
+  const saved = LS.get("wk_theme", "");
+  if (saved === "light" || saved === "dark") return saved;
+  return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
+function applyTheme(t) {
+  document.documentElement.setAttribute("data-theme", t);
+  $("themeBtn").textContent = t === "dark" ? "☀️ Light" : "🌙 Dark";
+  const tc = document.querySelector('meta[name="theme-color"]');       // PWA 1: colour the phone's top bar to match
+  if (tc) tc.setAttribute("content", t === "dark" ? "#0E0F13" : "#FAF6EE");
+}
+$("themeBtn").onclick = () => { const t = currentTheme() === "dark" ? "light" : "dark"; LS.set("wk_theme", t); applyTheme(t); };
+applyTheme(currentTheme());
+
+refreshAiStatus();
+
+// PWA 5: the AI tunnel. The tunnel URL changes every Colab session. It comes from the QR code (?server=...),
+// or the last URL that worked (saved), or the URL box in the 🔵 AI settings.
+// A new tunnel can take a few seconds before a phone can reach it, so the QR link tries 4 times, 5 s apart.
+async function connectFromLink(url) {
+  url = url.trim();
+  $("url").value = url;
+  LS.set("ollama_url", url);                 // saved straight away: it is the newest tunnel, even if not reachable yet
+  LS.set("skip_tunnel", "0"); $("skipTunnel").checked = false;
+  AI.disconnect();
+  for (let attempt = 1; attempt <= 4; attempt++) {
+    AI_STATE.tunnel = "untested";
+    $("openAiSettings").textContent = attempt === 1 ? "⏳ Connecting…" : "⏳ Retrying…";
+    if (await ensureTunnel()) break;
+    if (attempt < 4) await new Promise((wait) => setTimeout(wait, 5000));
+  }
+  refreshAiStatus();
+}
+const fromLink = new URLSearchParams(location.search).get("server");
+if (fromLink) { history.replaceState(null, "", location.pathname); connectFromLink(fromLink); }
+else if ($("url").value.trim()) ensureTunnel().then(refreshAiStatus);   // quietly test saved tunnel on load
+setTimeout(refreshAiStatus, 1500);                                  // built-in AI may attach a moment after load
+
+renderCatalogue();
+
+// PWA 6: the service worker makes the app installable and lets it open offline
+if ("serviceWorker" in navigator && window.isSecureContext && location.protocol.startsWith("http"))
+  navigator.serviceWorker.register("sw.js");
+</script>
+</body>
+</html>
