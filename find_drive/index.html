@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<!-- Nairobi Motors PWA port: PWA 1–6 applied to the supplied browser-only shop. -->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- PWA 1: app manifest, phone top-bar colour and app icon -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0c1114">
+<link rel="icon" href="icon-192.png">
+<title>Nairobi Motors | Find Your Next Ride</title>
+<script src="https://cdn.jsdelivr.net/npm/sql.js@1.10.3/dist/sql-wasm.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0c1114;--panel:#151e22;--panel2:#1d292e;--ink:#f3f6f5;--muted:#9aa9aa;--accent:#55e0bd;--accentInk:#08201a;--line:#29383d;--sale:#ff805e}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,Arial,sans-serif}button,input{font:inherit}.hidden{display:none!important}
+header{position:sticky;top:0;z-index:10;background:rgba(12,17,20,.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.bar{max-width:1220px;margin:auto;padding:14px 24px;display:flex;gap:14px;align-items:center}.logo{font:700 21px "Space Grotesk";white-space:nowrap;letter-spacing:.02em}.logo span{color:var(--accent)}
+.search{flex:1;display:flex;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px}.search input{flex:1;min-width:80px;background:transparent;border:0;color:var(--ink);padding:9px 14px;outline:0}.search button,.primary{background:var(--accent);color:var(--accentInk);border:0;border-radius:999px;padding:9px 19px;font-weight:700;cursor:pointer}
+.ai{display:flex;gap:6px;align-items:center}.ai input{width:205px;background:var(--panel);border:1px solid var(--line);border-radius:999px;color:var(--ink);padding:9px 12px;font-size:12px}.ai button,.think{background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:8px 12px;font-size:12px;cursor:pointer}.think{white-space:nowrap;color:var(--muted)}#status{font-size:11px;color:var(--muted);white-space:nowrap}#status.good{color:var(--accent)}#status.bad{color:var(--sale)}
+main{max-width:1220px;margin:auto;padding:24px}.hero{padding:46px 0 25px;display:flex;justify-content:space-between;gap:25px;align-items:center}.eyebrow{color:var(--accent);font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase}.hero h1{font:700 clamp(38px,6vw,68px)/.98 "Space Grotesk";margin:12px 0}.hero h1 em{font-style:normal;color:var(--accent)}.hero p{color:var(--muted);font-size:16px;max-width:550px;line-height:1.6;margin:0}.hero-mark{font-size:clamp(90px,17vw,190px);filter:drop-shadow(0 15px 30px #0008)}
+.stats{display:flex;gap:10px;flex-wrap:wrap;margin:15px 0 25px}.stat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 16px;min-width:130px}.stat strong{display:block;font:700 20px "Space Grotesk";color:var(--accent)}.stat small{color:var(--muted);font-size:11px}
+.section-head{display:flex;justify-content:space-between;align-items:end;gap:12px;margin:25px 0 12px}.section-head h2{font:700 24px "Space Grotesk";margin:0}.count{color:var(--muted);font-size:13px}.chips{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 17px}.chip{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:7px 14px;cursor:pointer;text-transform:capitalize}.chip.on{background:var(--accent);color:var(--accentInk);border-color:var(--accent);font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(255px,1fr));gap:17px}.card{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:13px;position:relative;display:flex;flex-direction:column;gap:7px;transition:.18s}.card:hover{transform:translateY(-4px);border-color:var(--accent);box-shadow:0 12px 30px #55e0bd14}.carpic{height:155px;border-radius:12px;background:radial-gradient(ellipse at 50% 45%,#34474b,var(--panel2) 72%);display:flex;align-items:center;justify-content:center;font-size:78px;overflow:hidden}.carpic img{width:100%;height:100%;object-fit:cover}.pill{position:absolute;top:22px;left:22px;background:var(--sale);color:#fff;font-size:11px;font-weight:700;border-radius:999px;padding:4px 9px}.condition{position:absolute;top:22px;right:22px;background:#0c1114d9;color:var(--accent);font-size:11px;border-radius:999px;padding:4px 9px;text-transform:capitalize}.name{font:700 18px "Space Grotesk";margin-top:5px}.sub{color:var(--muted);font-size:12px}.specs{display:flex;gap:7px;flex-wrap:wrap;margin:4px 0}.spec{background:var(--panel2);color:#c4d0d0;border-radius:6px;padding:5px 7px;font-size:11px}.price{font:700 22px "Space Grotesk";color:var(--accent);margin-top:3px}.was{font:400 12px Inter;color:var(--muted);text-decoration:line-through;margin-left:7px}.location{font-size:12px;color:var(--muted)}.answer{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:12px;padding:16px 18px;font-size:15px;line-height:1.6;margin:15px 0;white-space:pre-wrap}.back{background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:8px 15px;cursor:pointer;margin:8px 0}.timing{color:var(--muted);font-size:12px;margin:10px 0}details{margin:14px 0;color:var(--muted);font-size:13px}pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;color:var(--ink);white-space:pre-wrap;overflow:auto;font:12px Consolas,monospace}footer{text-align:center;color:var(--muted);font-size:12px;padding:45px 0}
+@media(max-width:950px){.bar{flex-wrap:wrap}.search{order:2;flex-basis:100%}.ai{flex:1}.ai input{flex:1;width:80px}.hero-mark{display:none}}
+/* PWA 2: phone layout for the Nairobi Motors design */
+@media (max-width:600px) {
+  .bar { padding: 10px 12px; gap: 8px 10px; }
+  .logo { font-size: 17px; margin-right: auto; }
+  .think { order: 1; padding: 7px 9px; }
+  .ai { order: 2; flex: 1 1 auto; min-width: 0; flex-wrap: nowrap; }
+  .ai input { width: 100%; min-width: 0; flex: 1; padding: 8px 9px; font-size: 11px; }
+  .ai button { padding: 7px 9px; }
+  .search { order: 3; flex: 0 0 100%; min-width: 0; }
+  .search input { min-width: 0; width: 0; flex: 1; padding: 8px 10px; font-size: 16px; }
+  .search button { padding: 8px 12px; white-space: nowrap; font-size: 13px; }
+  body.online:not(.show-server) .ai { flex: 0 0 auto; }
+  body.online:not(.show-server) .ai input,
+  body.online:not(.show-server) .ai button { display: none; }
+  #status { cursor: pointer; border: 1px solid var(--line); border-radius: 999px; padding: 5px 8px; }
+  main { padding: 14px; }
+  .hero { padding: 25px 0 16px; gap: 10px; }
+  .hero h1 { font-size: clamp(34px, 10vw, 46px); }
+  .hero p { font-size: 14px; line-height: 1.5; }
+  .stats { gap: 7px; margin: 12px 0 20px; }
+  .stat { min-width: 0; flex: 1 1 28%; padding: 9px 8px; }
+  .stat strong { font-size: 17px; }
+  .stat small { font-size: 9px; }
+  .section-head h2 { font-size: 20px; }
+  .chips { flex-wrap: nowrap; overflow-x: auto; margin: 14px -14px 12px; padding: 0 14px; scrollbar-width: none; }
+  .chip { white-space: nowrap; padding: 7px 11px; }
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  .card { min-width: 0; padding: 9px; border-radius: 13px; gap: 6px; }
+  .card:hover { transform: none; box-shadow: none; }
+  .carpic { height: 95px; font-size: 48px; }
+  .pill { top: 15px; left: 14px; padding: 3px 7px; font-size: 10px; }
+  .condition { top: 15px; right: 14px; padding: 3px 7px; font-size: 10px; }
+  .name { font-size: 14px; overflow-wrap: anywhere; }
+  .sub, .location { font-size: 10px; overflow-wrap: anywhere; }
+  .specs { gap: 4px; }
+  .spec { padding: 4px 5px; font-size: 9px; }
+  .price { font-size: 16px; overflow-wrap: anywhere; }
+  .was { display: block; margin: 2px 0 0; font-size: 10px; }
+  .answer { padding: 13px; font-size: 14px; }
+  .back { padding: 8px 12px; }
+  footer { padding: 30px 8px; }
+}
+</style>
+</head>
+<body>
+<header><div class="bar">
+  <div class="logo">NAIROBI<span>◆</span>MOTORS</div>
+  <div class="search"><input id="question" placeholder="Ask: Show me automatic SUVs under 3 million"><button id="ask">Find cars</button></div>
+  <label class="think"><input type="checkbox" id="think"> 🧠 Think</label>
+  <div class="ai"><input id="url" placeholder="AI server URL from Colab"><button id="connect">Connect</button><span id="status">AI offline</span></div>
+</div></header>
+<main>
+<section id="view-catalogue">
+  <div class="hero"><div><div class="eyebrow">Your next chapter starts here</div><h1>Find your drive.<br><em>Own the road.</em></h1><p>Explore carefully selected new and pre-owned cars from trusted Nairobi dealers. Compare prices, mileage, fuel type and more.</p></div><div class="hero-mark">🚘</div></div>
+  <div class="stats"><div class="stat"><strong id="totalCars">12</strong><small>VEHICLES LISTED</small></div><div class="stat"><strong>Verified</strong><small>DEALER PARTNERS</small></div><div class="stat"><strong>KSh</strong><small>PRICES IN KENYAN SHILLINGS</small></div></div>
+  <div class="section-head"><h2>Explore the collection</h2><div id="count" class="count"></div></div>
+  <div id="chips" class="chips"></div><div id="grid" class="grid"></div>
+</section>
+<section id="view-results" class="hidden">
+  <button class="back" id="back">← Back to all cars</button><div id="answer" class="answer"></div><div id="timing" class="timing"></div>
+  <details id="thinkBox" class="hidden"><summary>What the AI was thinking</summary><pre id="thinking"></pre></details>
+  <div id="resultGrid" class="grid"></div><details id="sqlBox" class="hidden"><summary>How the AI found these (SQL)</summary><pre id="sql"></pre></details>
+</section>
+<footer>NAIROBI MOTORS · A NAIROlab demo dealership · Prices in KSh</footer>
+</main>
+<script>
+/* ═══════════════════════════ NAIROLAB CORE — START ═══════════════════════════
+   Shared functions for NAIROlab apps (core v2). Don't edit this block: build on it. */
+const AI = (() => {
+  let BASE = "";
+  const STORE_KEY = "nairolab_table:" + location.pathname.replace(/index\.html$/, "");   // one saved table per app
+  const SQLJS_FILES = "https://cdn.jsdelivr.net/npm/sql.js@1.10.3/dist/";
+  const settings = { chatModel: "qwen3:8b", temperature: 0.2, think: false };   // think: reason before answering (slower)
+
+  // ── Talking to the server ──────────────────────────────────────────────
+  async function request(path, body) {
+    if (!BASE) throw new Error("Not connected. Paste the tunnel URL and press Connect.");
+    const options = body === undefined ? {} :
+      { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
+    const reply = await fetch(BASE + path, options);
+    if (!reply.ok) throw new Error("HTTP " + reply.status + " from " + path + ": " + (await reply.text()).slice(0, 200));
+    return reply;
+  }
+
+  async function connect(url) {
+    const clean = String(url || "").trim().replace(/\/+$/, "");
+    if (!/^https?:\/\//.test(clean)) throw new Error("The URL must start with https://");
+    BASE = clean;
+    try {
+      const data = await (await request("/api/tags")).json();
+      return data.models.map((m) => m.name);
+    } catch (error) { BASE = ""; throw error; }
+  }
+
+  function cleanUp(text) {             // remove <think>…</think> in case thinking wasn't switched off
+    return text.replace(/<think>[\s\S]*?(<\/think>|$)/g, "").trim();
+  }
+
+  // onThinking(textSoFar) streams the model's reasoning when thinking is on
+  async function chat(messages, { system, onToken, onThinking, think = settings.think } = {}) {
+    const all = system ? [{ role: "system", content: system }, ...messages] : messages;
+    const reply = await request("/api/chat", {
+      model: settings.chatModel, messages: all, stream: true, think: Boolean(think),
+      options: { temperature: settings.temperature },
+    });
+    const reader = reply.body.getReader();          // Ollama sends one JSON object per line
+    const decoder = new TextDecoder();
+    let pending = "", text = "", thinking = "";
+    const take = (line) => {
+      if (!line.trim()) return;
+      const chunk = JSON.parse(line);
+      if (chunk.error) throw new Error(chunk.error);
+      const message = chunk.message || {};
+      if (message.thinking) { thinking += message.thinking; if (onThinking) onThinking(thinking); }
+      text += message.content || "";
+      if (message.content && onToken) onToken(cleanUp(text));
+    };
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      pending += decoder.decode(value, { stream: true });
+      const lines = pending.split("\n");
+      pending = lines.pop();
+      lines.forEach(take);
+    }
+    take(pending);
+    return cleanUp(text);
+  }
+
+  const ask = (prompt, options) => chat([{ role: "user", content: prompt }], options);
+
+  function explain(error) {
+    const text = String((error && error.message) || error);
+    if (/Failed to fetch|NetworkError|Load failed|fetch failed/.test(text))
+      return "Could not reach the server. Check the URL, that the Colab cell is still running, and that this is the newest tunnel URL.";
+    if (text.includes("HTTP 403")) return "The server refused the request (403). Check the Colab notebook's OLLAMA_ORIGINS and host-header settings.";
+    if (/model .*not found/i.test(text)) return "The server doesn't have that model. Pull it in Colab first. (" + text + ")";
+    return text;
+  }
+
+  // ── SQL: one table in an SQLite database inside the browser ────────────
+  const sql = {
+    SQL: null, db: null, table: null, columns: [], types: [], numberColumns: [], source: "", computed: {},
+    exampleRows: 0,       // rows of real data shown to the AI. Small models tend to copy them as filters, so 0 by default.
+
+    // Open the page's catalogue. Edits saved on this laptop are kept, unless the page's CSV has changed.
+    // computed = { column_name: "SQL formula" } adds columns SQLite works out from the others.
+    async open(tableName, csvText, { computed = {} } = {}) {
+      this.computed = computed;
+      const source = fingerprint(csvText);
+      let saved = null;
+      try { saved = JSON.parse(localStorage.getItem(STORE_KEY)); } catch (e) {}
+      if (saved && saved.table === tableName && saved.source === source) {
+        try { return { ...(await this.loadCSV(tableName, saved.csv, source)), restored: true }; } catch (e) {}
+      }
+      return { ...(await this.loadCSV(tableName, csvText, source)), restored: false };
+    },
+
+    async loadCSV(tableName, csvText, source = fingerprint(csvText)) {
+      if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(tableName)) throw new Error("Table name: letters, digits and _ only.");
+      if (!this.SQL) this.SQL = await initSqlJs({ locateFile: (file) => SQLJS_FILES + file });
+      const lines = csvText.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      if (lines.length < 2) throw new Error("The CSV needs a header line and at least one row.");
+      const columns = lines[0].split(",").map((c) => c.trim().toLowerCase().replace(/[^a-z0-9_]+/g, "_"));
+      const rows = lines.slice(1).map((l) => l.split(",").map((v) => v.trim()));
+      const bad = rows.findIndex((r) => r.length !== columns.length);
+      if (bad >= 0) throw new Error("Row " + (bad + 2) + " has " + rows[bad].length + " values, but there are " + columns.length + " columns.");
+
+      const isNumber = (v) => /^-?\d+(\.\d+)?$/.test(v);
+      const types = columns.map((_, i) => {
+        const values = rows.map((r) => r[i]).filter((v) => v !== "");
+        if (values.length && values.every((v) => /^-?\d+$/.test(v))) return "INTEGER";
+        if (values.length && values.every(isNumber)) return "REAL";
+        return "TEXT";
+      });
+
+      this.db = new this.SQL.Database();
+      this.db.run("CREATE TABLE " + tableName + " (" + columns.map((c, i) => c + " " + types[i]).join(", ") + ")");
+      this.table = tableName;
+      this.source = source;
+      this.columns = columns;
+      this.types = types;
+      this.numberColumns = columns.filter((_, i) => types[i] !== "TEXT");
+      const marks = columns.map(() => "?").join(", ");
+      for (const r of rows) this.db.run("INSERT INTO " + tableName + " (" + columns.join(", ") + ") VALUES (" + marks + ")", this.convert(r));
+      for (const [name, formula] of Object.entries(this.computed)) {     // e.g. final_price from price and discount
+        if (!/^[a-z_][a-z0-9_]*$/.test(name)) throw new Error("Computed column names: lower-case letters, digits and _ only.");
+        try { this.db.run("ALTER TABLE " + tableName + " ADD COLUMN " + name + " REAL GENERATED ALWAYS AS (" + formula + ") VIRTUAL"); }
+        catch (error) { throw new Error("Computed column " + name + ": " + error.message); }
+      }
+      this.save();
+      return { columns, rowCount: rows.length };
+    },
+
+    // Turn typed-in text into the right kind of value for each column (or stop with a clear message)
+    convert(values) {
+      if (values.length !== this.columns.length) throw new Error("Expected " + this.columns.length + " values.");
+      return values.map((value, i) => {
+        const v = String(value ?? "").trim();
+        if (v.includes(",")) throw new Error(this.columns[i] + ": commas aren't allowed in values.");
+        if (v === "") return null;
+        if (this.types[i] === "TEXT") return v;
+        if (!/^-?\d+(\.\d+)?$/.test(v)) throw new Error(this.columns[i] + " must be a number.");
+        return Number(v);
+      });
+    },
+
+    // ── Business edits: the page's own SQL, never the model's ──
+    rows() {                                  // every row, with SQLite's row id for editing and deleting
+      if (!this.db) return { columns: [], ids: [], rows: [] };
+      const res = this.db.exec("SELECT rowid, " + this.columns.join(", ") + " FROM " + this.table);
+      const values = res.length ? res[0].values : [];
+      return { columns: this.columns, ids: values.map((r) => r[0]), rows: values.map((r) => r.slice(1)) };
+    },
+    addRow(values) {
+      if (!this.db) throw new Error("No table yet. Load a CSV first.");
+      this.db.run("INSERT INTO " + this.table + " (" + this.columns.join(", ") + ") VALUES (" + this.columns.map(() => "?").join(", ") + ")", this.convert(values));
+      this.save();
+    },
+    updateRow(id, values) {
+      this.db.run("UPDATE " + this.table + " SET " + this.columns.map((c) => c + " = ?").join(", ") + " WHERE rowid = ?",
+                  [...this.convert(values), id]);
+      this.save();
+    },
+    deleteRow(id) {
+      this.db.run("DELETE FROM " + this.table + " WHERE rowid = ?", [id]);
+      this.save();
+    },
+    toCSV() {
+      const { columns, rows } = this.rows();
+      return [columns.join(", "), ...rows.map((r) => r.map((v) => v ?? "").join(", "))].join("\n");
+    },
+
+    // ── Saved on this laptop, so a page refresh keeps the data ──
+    save() {
+      try { localStorage.setItem(STORE_KEY, JSON.stringify({ table: this.table, source: this.source, csv: this.toCSV() })); } catch (e) {}
+    },
+    async restore() {                          // reload the saved table, if there is one
+      let saved = null;
+      try { saved = JSON.parse(localStorage.getItem(STORE_KEY)); } catch (e) {}
+      if (!saved || !saved.table) return null;
+      try { return await this.loadCSV(saved.table, saved.csv, saved.source); } catch (e) { return null; }   // e.g. every row was deleted
+    },
+    forget() {
+      try { localStorage.removeItem(STORE_KEY); } catch (e) {}
+      this.db = null; this.table = null; this.columns = []; this.types = []; this.numberColumns = [];
+    },
+
+    run(query) {
+      if (!this.db) throw new Error("No table yet. Load a CSV first.");
+      if (!isSingleSelect(query)) throw new Error("Blocked: only a single SELECT query is allowed.");
+      this.db.exec("PRAGMA query_only = 1");               // the database refuses any change
+      try {
+        const result = this.db.exec(query);
+        return result.length ? { columns: result[0].columns, rows: result[0].values } : { columns: [], rows: [] };
+      } finally {
+        this.db.exec("PRAGMA query_only = 0");
+      }
+    },
+
+    describe() {
+      if (!this.db) return "";
+      const schema = this.db.exec("SELECT sql FROM sqlite_master WHERE name = '" + this.table + "'")[0].values[0][0];
+      const lines = [schema, ""];
+      if (this.exampleRows > 0) {
+        const sample = this.db.exec("SELECT * FROM " + this.table + " LIMIT " + Number(this.exampleRows))[0];
+        if (sample) lines.push("Example rows (they show the format only, not what the customer wants):",
+                               sample.columns.join(" | "), ...sample.values.map((r) => r.join(" | ")), "");
+      }
+      for (const c of this.columns) {
+        if (this.numberColumns.includes(c)) continue;
+        const res = this.db.exec("SELECT DISTINCT " + c + " FROM " + this.table + " WHERE " + c + " IS NOT NULL LIMIT 16");
+        const values = res.length ? res[0].values.map((v) => v[0]) : [];
+        if (values.length && values.length <= 15) lines.push("Values in " + c + ": " + values.sort().join(", "));
+      }
+      return lines.join("\n");
+    },
+
+    // Thinking (AI.settings.think) is used for writing the SQL, the hard step. The summary never thinks.
+    async answer(question, { rules = "", onToken, onThinking, wholeRows = false } = {}) {
+      const whole = wholeRows ? "\n- Start the query with SELECT * so every column is returned." : "";
+      if (!this.db) return { sql: "", columns: [], rows: [], answer: "", error: "No table yet. Load a CSV first." };
+      const reply = await ask(`You write SQLite queries.
+The table:
+${this.describe()}
+
+Rules:
+${rules}
+- Today's date is ${new Date().toISOString().slice(0, 10)}.
+- Match text with LIKE so capital letters and spelling slips still match.
+- Use only the columns listed in the table above.
+- Only add conditions that the question asks for.
+- Return at most 20 rows.${whole}
+- Reply with ONE SQLite SELECT query and nothing else.
+
+Question: ${question}`, { onThinking });                                    // 1. the model writes SQL
+      const query = extractSQL(reply);
+      let result;
+      try { result = this.run(query); }                                     // 2. the app runs it, read-only
+      catch (error) { return { sql: query, columns: [], rows: [], answer: "", error: String(error.message || error) }; }
+      if (!result.rows.length) return { sql: query, ...result, answer: "No matches.", error: "" };
+      const table = [result.columns.join(" | "), ...result.rows.map((r) => r.join(" | "))].join("\n");
+      const answer = await ask(`Question: ${question}
+Results from the database:
+${table}
+
+Using only these results, answer in 2-3 short, friendly sentences.`, { onToken, think: false });   // 3. the model sums up
+      return { sql: query, ...result, answer, error: "" };
+    },
+  };
+
+  function fingerprint(text) {               // a short code that changes whenever the text changes
+    let h = 5381;
+    for (let i = 0; i < text.length; i++) h = ((h * 33) ^ text.charCodeAt(i)) >>> 0;
+    return h.toString(36) + "-" + text.length;
+  }
+
+  function extractSQL(text) {
+    const fenced = text.match(/```(?:sql)?\s*([\s\S]*?)```/i);
+    return (fenced ? fenced[1] : text).trim().replace(/;\s*$/, "").trim();
+  }
+  function isSingleSelect(query) {
+    const first = (query.trim().split(/\s+/)[0] || "").toUpperCase();
+    return (first === "SELECT" || first === "WITH") && !query.includes(";");
+  }
+
+  return { settings, connect, chat, ask, explain, sql, extractSQL, isSingleSelect };
+})();
+/* ════════════════════════════ NAIROLAB CORE — END ════════════════════════════ */;
+</script>
+<script>
+/* DEALERSHIP CATALOGUE: edit these rows to add or update vehicles. */
+const CATALOGUE_CSV=`image,name,make,model,year,body_type,fuel,transmission,mileage_km,condition,shop,area,price_ksh,discount_percent
+🚙,Toyota Harrier, Toyota,Harrier,2018,SUV,Petrol,Automatic,68000,Used,Metro Auto Hub,Westlands,3250000,3
+🚗,Mazda CX-5,Mazda,CX-5,2019,SUV,Petrol,Automatic,59000,Used,Prime Motors,Kilimani,2850000,0
+🚙,Subaru Forester,Subaru,Forester,2017,SUV,Petrol,Automatic,82000,Used,Metro Auto Hub,Ruaka,2350000,2
+🚘,Toyota Axio,Toyota,Axio,2016,Sedan,Petrol,Automatic,74000,Used,Cityline Cars,CBD,1180000,0
+🚗,Honda Fit,Honda,Fit,2018,Hatchback,Petrol,Automatic,51000,Used,Prime Motors,Kilimani,980000,0
+🚙,Nissan X-Trail,Nissan,X-Trail,2017,SUV,Petrol,Automatic,91000,Used,Eastside Autos,Embakasi,1950000,5
+🚘,Mercedes-Benz C200,Mercedes-Benz,C200,2016,Sedan,Petrol,Automatic,63000,Used,Prestige Garage,Westlands,2650000,0
+🚗,Volkswagen Golf,VW,Golf,2018,Hatchback,Petrol,Automatic,48000,Used,Cityline Cars,CBD,1750000,0
+🛻,Toyota Hilux,Toyota,Hilux,2019,Pickup,Diesel,Manual,56000,Used,Eastside Autos,Embakasi,3950000,0
+🚙,Mitsubishi Outlander,Mitsubishi,Outlander,2018,SUV,Petrol,Automatic,72000,Used,Prime Motors,Kilimani,2450000,4
+🚘,Toyota Premio,Toyota,Premio,2015,Sedan,Petrol,Automatic,88000,Used,Cityline Cars,CBD,1320000,0
+🚗,Suzuki Swift,Suzuki,Swift,2020,Hatchback,Petrol,Automatic,39000,Used,Metro Auto Hub,Westlands,1250000,0`;
+const RULES=`- All prices are in Kenyan shillings (KSh); "3m" means 3000000 and "1.5m" means 1500000.
+- final_price is the asking price after discount. Use it for questions about discounted cost.
+- mileage_km is the odometer reading in kilometres.
+- year is the vehicle model year.
+- condition is Used or New. Do not assume a vehicle is new unless the data says so.
+- body_type values include SUV, Sedan, Hatchback and Pickup.
+- fuel and transmission describe the vehicle's fuel type and gearbox.
+- For budget questions, compare final_price with the requested budget.`;
+const COMPUTED={final_price:"price_ksh * (1 - discount_percent / 100.0)"};
+const $=id=>document.getElementById(id);let ITEMS=[],activeCategory="all";
+const money=n=>"KSh "+Math.round(Number(n)).toLocaleString("en-KE");
+function toItems(columns,rows){return rows.map(r=>Object.fromEntries(columns.map((c,i)=>[c,r[i]])))}
+async function loadCatalogue(){try{await AI.sql.open("vehicles",CATALOGUE_CSV,{computed:COMPUTED});const d=AI.sql.rows();ITEMS=toItems(d.columns,d.rows);$("totalCars").textContent=ITEMS.length;renderCatalogue()}catch(e){$("count").textContent=AI.explain(e)}}
+function el(tag,cls,txt){const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n}
+function card(item){const d=el("article","card"),pic=el("div","carpic"),img=String(item.image||"🚘");if(/^https?:\/\//.test(img)){const im=el("img");im.src=img;im.alt=item.name;pic.appendChild(im)}else pic.textContent=img;d.appendChild(pic);const off=Number(item.discount_percent)||0;if(off)d.appendChild(el("span","pill","-"+off+"%"));d.appendChild(el("span","condition",item.condition||""));d.appendChild(el("div","name",item.name));d.appendChild(el("div","sub",item.make+" · "+item.year));const specs=[item.body_type,item.fuel,item.transmission,Number(item.mileage_km).toLocaleString()+" km"];const row=el("div","specs");specs.forEach(s=>row.appendChild(el("span","spec",s)));d.appendChild(row);const p=el("div","price",money(item.final_price??Number(item.price_ksh)*(1-off/100)));if(off)p.appendChild(el("span","was",money(item.price_ksh)));d.appendChild(p);d.appendChild(el("div","location","📍 "+item.shop+" · "+item.area));return d}
+function renderCatalogue(){const cats=["all",...new Set(ITEMS.map(i=>i.body_type))];$("chips").innerHTML="";cats.forEach(c=>{const b=el("button","chip"+(c===activeCategory?" on":""),c);b.onclick=()=>{activeCategory=c;renderCatalogue()};$("chips").appendChild(b)});const shown=ITEMS.filter(i=>activeCategory==="all"||i.body_type===activeCategory);$("grid").innerHTML="";shown.forEach(i=>$("grid").appendChild(card(i)));$("count").textContent=shown.length+" vehicles"}
+function show(view){$("view-catalogue").classList.toggle("hidden",view!=="catalogue");$("view-results").classList.toggle("hidden",view!=="results");window.scrollTo(0,0)}
+async function findCars(question){AI.settings.think=$("think").checked;$("thinking").textContent="";$("timing").textContent="";$("thinkBox").classList.toggle("hidden",!AI.settings.think);const start=performance.now();const r=await AI.sql.answer(question,{rules:RULES,wholeRows:true,onToken:t=>$("answer").textContent=t,onThinking:t=>$("thinking").textContent=t});$("timing").textContent="Answered in "+((performance.now()-start)/1000).toFixed(1)+" seconds"+(AI.settings.think?" with Think on":"");return{answer:r.error||r.answer,items:toItems(r.columns,r.rows),sql:r.sql}}
+async function search(){
+  const q=$("question").value.trim();
+  if(!q)return;
+  openResults();
+  $("answer").textContent="Searching the vehicle catalogue…";
+  $("resultGrid").innerHTML="";
+  $("sqlBox").classList.add("hidden");
+  try{
+    const r=await findCars(q);
+    $("answer").textContent=r.answer;
+    r.items.forEach(i=>$("resultGrid").appendChild(card(i)));
+    if(r.sql){$("sql").textContent=r.sql;$("sqlBox").classList.remove("hidden")}
+  }catch(e){$("answer").textContent=AI.explain(e)}
+}
+$("ask").onclick=search;
+$("question").onkeydown=e=>{if(e.key==="Enter")search()};
+
+// PWA 4: add a browser-history step for results so Android Back returns to the catalogue.
+function openResults(){
+  if(!history.state||history.state.view!=="results")history.pushState({view:"results"},"");
+  show("results");
+}
+window.addEventListener("popstate",()=>show("catalogue"));
+$("back").onclick=()=>history.back();
+loadCatalogue();
+
+// PWA 5: connect from a QR-code tunnel URL, retry while a new tunnel starts, and reuse the last URL.
+async function connectTo(url,{quiet=false}={}){
+  $("status").textContent="Connecting…";
+  $("status").className="";
+  try{
+    await AI.connect(url);
+    $("url").value=url.trim();
+    try{localStorage.setItem("ollama_url",url.trim())}catch(e){}
+    $("status").textContent="AI online";
+    $("status").className="good";
+    document.body.classList.add("online");
+    document.body.classList.remove("show-server");
+    return true;
+  }catch(error){
+    $("status").textContent="AI offline";
+    $("status").className="bad";
+    document.body.classList.remove("online");
+    if(!quiet)alert(AI.explain(error));
+    return false;
+  }
+}
+async function connectFromLink(url){
+  try{localStorage.setItem("ollama_url",url.trim())}catch(e){}
+  for(let attempt=1;attempt<=4;attempt++){
+    if(await connectTo(url,{quiet:attempt<4}))return;
+    if(attempt<4){$("status").textContent="Retrying…";await new Promise(wait=>setTimeout(wait,5000))}
+  }
+}
+$("connect").onclick=()=>connectTo($("url").value);
+$("status").onclick=()=>document.body.classList.toggle("show-server");
+const fromLink=new URLSearchParams(location.search).get("server");
+let lastURL="";
+try{lastURL=localStorage.getItem("ollama_url")||""}catch(e){}
+$("url").value=fromLink||lastURL;
+if(fromLink){history.replaceState(null,"",location.pathname);connectFromLink(fromLink)}
+else if(lastURL)connectTo(lastURL,{quiet:true});
+
+// PWA 6: register the service worker when served securely from a website (not a local file).
+if("serviceWorker" in navigator&&window.isSecureContext&&location.protocol.startsWith("http"))
+  navigator.serviceWorker.register("sw.js");
+</script>
+</body>
+</html>
