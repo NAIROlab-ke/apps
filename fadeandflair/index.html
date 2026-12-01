@@ -1,0 +1,1441 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fade & Flair</title>
+<meta name="theme-color" content="#0B121A">
+<meta name="description" content="Find a barbershop or salon in Nairobi, compare prices and book a chair on WhatsApp.">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Fade & Flair">
+<style>html { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); } body { margin: 0; }</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  /* Layout: sticky header, hero with quick picks, marquee of shop names, shop directory cards with pictures, services by shop, team, booking desk with live ticket, visit info for the chosen shop, and a floating help assistant. Gold is the premium accent; red and blue stay as the pole colours. */
+  :root {
+    --bg: #F2F5F8; --surface: #FFFFFF; --surface-2: #E7ECF1; --ink: #10202C; --muted: #566877; --line: #D3DCE4;
+    --red: #C8372D; --blue: #2358A8; --accent: #C8372D; --ok: #1B7F4B; --stripe: #FFFFFF;
+    --gold: #DDAA45; --gold-2: #B58529; --gold-ink: #1B1405;
+    --font-display: "Bricolage Grotesque", "Segoe UI", Arial, sans-serif;
+    --font-body: "DM Sans", "Segoe UI", Arial, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0B121A; --surface: #131F2D; --surface-2: #1B2B3C; --ink: #EDF2F7; --muted: #9DADBD; --line: #293E52;
+      --red: #FF6B58; --blue: #7FA8F2; --accent: #FF6B58; --ok: #5DD39A; --stripe: #E6ECF2;
+      --gold: #EBC15E; --gold-2: #C99A3A; --gold-ink: #1B1405;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0B121A; --surface: #131F2D; --surface-2: #1B2B3C; --ink: #EDF2F7; --muted: #9DADBD; --line: #293E52;
+    --red: #FF6B58; --blue: #7FA8F2; --accent: #FF6B58; --ok: #5DD39A; --stripe: #E6ECF2;
+    --gold: #EBC15E; --gold-2: #C99A3A; --gold-ink: #1B1405;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 16px; line-height: 1.5; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  h1, h2, h3 { font-family: var(--font-display); margin: 0; text-wrap: balance; line-height: 1.05; }
+  a { color: inherit; }
+  :focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+  .wrap { max-width: 1120px; margin: 0 auto;
+          padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  section { scroll-margin-top: calc(env(safe-area-inset-top, 0px) + 84px); }
+
+  /* Keyframes */
+  @keyframes rise { from { opacity: 0; transform: translateY(26px); } to { opacity: 1; transform: none; } }
+  @keyframes pop { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
+  @keyframes sheen { 0% { transform: translateX(-120%) skewX(-20deg); } 60%, 100% { transform: translateX(260%) skewX(-20deg); } }
+  @keyframes pole { to { background-position: 48px 0; } }
+  @keyframes drift { from { transform: translate(0, 0) scale(1); } to { transform: translate(-40px, 30px) scale(1.12); } }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes marquee { to { transform: translateX(-50%); } }
+  @keyframes ping { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ok) 60%, transparent); } 100% { box-shadow: 0 0 0 10px transparent; } }
+  @keyframes shake { 0%, 100% { transform: none; } 20% { transform: translateX(-7px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(3px); } }
+  @keyframes flash { 0% { box-shadow: 0 0 0 0 var(--gold); } 100% { box-shadow: 0 0 0 22px transparent; } }
+  @keyframes stamp { 0% { opacity: 0; transform: rotate(-8deg) scale(2); } 70% { opacity: 1; transform: rotate(-8deg) scale(.94); } 100% { opacity: 1; transform: rotate(-8deg) scale(1); } }
+  @keyframes draw { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  @keyframes burst { from { transform: translate(0, 0) rotate(0); opacity: 1; } to { transform: translate(var(--dx), calc(var(--dy) + 90px)) rotate(var(--rot)); opacity: 0; } }
+  @keyframes panelIn { from { opacity: 0; transform: translateY(24px) scale(.96); } to { opacity: 1; transform: none; } }
+  @keyframes bob { 0%, 80%, 100% { transform: translateY(0); opacity: .5; } 40% { transform: translateY(-5px); opacity: 1; } }
+  @keyframes ring { 0% { transform: scale(1); opacity: .6; } 100% { transform: scale(1.7); opacity: 0; } }
+
+  .reveal { opacity: .45; transform: translateY(22px); transition: opacity .7s ease, transform .7s cubic-bezier(.2,.7,.2,1); }
+  .reveal.in { opacity: 1; transform: none; }
+
+  /* Header */
+  body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 21; background: var(--surface); }
+  header { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: var(--surface); transition: box-shadow .25s; }
+  header.scrolled { box-shadow: 0 8px 24px rgba(0, 0, 0, .14); }
+  .bar { display: flex; align-items: center; gap: 12px; padding-block: 12px; }
+  .logo { font-family: var(--font-display); font-weight: 800; font-size: 21px; letter-spacing: .01em; text-decoration: none; margin-right: auto; }
+  .logo b { color: var(--gold); font-weight: 800; display: inline-block; transition: transform .5s; }
+  .logo:hover b { transform: rotate(360deg); }
+  nav { display: flex; gap: 20px; margin-right: 8px; }
+  nav a { text-decoration: none; color: var(--muted); font-weight: 500; font-size: 15px; padding-block: 4px; border-bottom: 2px solid transparent; transition: color .2s, border-color .2s; }
+  nav a:hover { color: var(--ink); }
+  nav a[aria-current="true"] { color: var(--ink); border-color: var(--gold); }
+  .theme { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: transparent; cursor: pointer; font-size: 18px; line-height: 1; transition: transform .4s, border-color .2s; }
+  .theme:hover { transform: rotate(180deg); border-color: var(--gold); }
+  .pole { height: 5px; position: relative; overflow: hidden; box-shadow: 0 1px 0 var(--gold); }
+  .pole::before { content: ""; position: absolute; inset: 0 -60px; transform: skewX(-45deg);
+                  background: repeating-linear-gradient(90deg, var(--red) 0 12px, var(--stripe) 12px 24px, var(--blue) 24px 36px, var(--stripe) 36px 48px);
+                  animation: pole 1.4s linear infinite; }
+  .progress { position: absolute; left: 0; right: 0; bottom: -3px; height: 3px; transform-origin: left; transform: scaleX(0);
+              background: linear-gradient(90deg, var(--gold-2), var(--gold)); }
+  @media (max-width: 760px) { nav { display: none; } }
+
+  /* Buttons: gold is the primary call to action */
+  .btn { position: relative; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 10px 20px;
+         border: 2px solid var(--gold-2); border-radius: 8px; background: linear-gradient(135deg, var(--gold), var(--gold-2)); color: var(--gold-ink);
+         font-weight: 700; text-decoration: none; cursor: pointer; text-align: center; transition: transform .15s, box-shadow .2s, filter .2s; }
+  .btn:hover { transform: translateY(-2px); box-shadow: 0 8px 20px color-mix(in srgb, var(--gold) 45%, transparent); }
+  .btn:active { transform: translateY(0) scale(.98); }
+  .btn::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 40%; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .55), transparent);
+                transform: translateX(-120%) skewX(-20deg); pointer-events: none; }
+  .btn:hover::after, .btn.shine::after { animation: sheen 2.4s ease-in-out infinite; }
+  .btn.ghost { background: transparent; color: var(--ink); border-color: var(--line); }
+  .btn.ghost::after { display: none; }
+  .btn.ghost:hover { border-color: var(--gold); box-shadow: none; }
+  .btn.small { min-height: 36px; padding: 6px 14px; font-size: 14px; }
+  .btn[aria-disabled="true"] { opacity: .6; cursor: not-allowed; }
+  .btn[aria-disabled="true"]:hover { transform: none; box-shadow: none; }
+
+  /* Hero */
+  .herowrap { position: relative; overflow: hidden; isolation: isolate; }
+  .herowrap::before { content: ""; position: absolute; z-index: -1; right: -8%; top: -30%; width: 560px; height: 560px; max-width: 90vw; border-radius: 50%;
+                      background: radial-gradient(circle at 40% 40%, color-mix(in srgb, var(--gold) 38%, transparent), transparent 65%); animation: drift 12s ease-in-out infinite alternate; }
+  .hero { padding-block: 56px 36px; }
+  .status { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 18px; padding: 6px 12px; border-radius: 999px; background: var(--surface);
+            border: 1px solid var(--line); font-size: 14px; font-weight: 500; animation: rise .6s both; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); }
+  .dot.open { background: var(--ok); animation: ping 1.6s infinite; }
+  .hero h1 { font-size: clamp(44px, 9vw, 92px); font-weight: 800; letter-spacing: -.02em; max-width: 12ch; }
+  .w { display: inline-block; animation: rise .8s cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(var(--d) * 110ms + 100ms); }
+  .hero h1 em { font-style: normal; color: var(--accent); position: relative; }
+  .hero h1 em::after { content: ""; position: absolute; left: 0; right: 0; bottom: -.04em; height: .09em; background: linear-gradient(90deg, var(--gold-2), var(--gold));
+                       transform-origin: left; animation: draw .8s .8s cubic-bezier(.2,.7,.2,1) both; border-radius: 2px; }
+  .lead { color: var(--muted); font-size: 19px; max-width: 54ch; margin: 18px 0 26px; animation: rise .7s .45s both; }
+  .cta { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; animation: rise .7s .55s both; }
+  .next { color: var(--muted); font-size: 15px; }
+  .next strong { color: var(--ink); font-variant-numeric: tabular-nums; }
+  .picks { margin-top: 28px; animation: rise .7s .65s both; }
+  .picks p { margin: 0 0 10px; font-weight: 700; font-size: 14px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .stats { display: flex; flex-wrap: wrap; gap: 12px 40px; margin-top: 34px; padding-top: 22px; border-top: 1px solid var(--line); animation: rise .7s .75s both; }
+  .stat b { display: block; font-family: var(--font-display); font-weight: 800; font-size: 40px; line-height: 1; font-variant-numeric: tabular-nums;
+            background: linear-gradient(135deg, var(--gold), var(--gold-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .stat span { color: var(--muted); font-size: 14px; }
+
+  .marquee { overflow: hidden; border-block: 1px solid var(--gold-2); background: var(--surface); padding-block: 14px; }
+  .marquee:hover .track { animation-play-state: paused; }
+  .track { display: flex; width: max-content; gap: 28px; animation: marquee 40s linear infinite; font-family: var(--font-display); font-weight: 800; font-size: 22px; text-transform: uppercase; letter-spacing: .04em; white-space: nowrap; }
+  .track i { font-style: normal; color: var(--gold); }
+
+  /* Section heads */
+  .block { padding-block: 48px; }
+  .head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 24px; margin-bottom: 22px; }
+  .head h2 { font-size: clamp(28px, 4.5vw, 42px); font-weight: 800; letter-spacing: -.01em; position: relative; padding-bottom: 12px; }
+  .head h2::after { content: ""; position: absolute; left: 0; bottom: 0; width: 56px; height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--gold-2), var(--gold)); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { min-height: 40px; padding: 6px 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; font-weight: 500;
+          transition: transform .15s, border-color .2s, background .2s; }
+  .chip:hover { border-color: var(--gold); transform: translateY(-2px); }
+  .chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .sub { color: var(--muted); margin: -8px 0 22px; max-width: 62ch; }
+
+  /* Shop directory */
+  .shops { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 22px; }
+  .shop { display: flex; flex-direction: column; min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; overflow: hidden;
+          animation: rise .55s cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(var(--i) * 70ms); transition: transform .25s, border-color .25s, box-shadow .25s; }
+  .shop:hover { transform: translateY(-6px); border-color: var(--gold); box-shadow: 0 18px 36px rgba(0, 0, 0, .16); }
+  .photo { position: relative; aspect-ratio: 400 / 260; max-width: 100%; overflow: hidden; background: var(--surface-2); }
+  .photo svg, .photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .9s cubic-bezier(.2,.7,.2,1); }
+  .shop:hover .photo svg, .shop:hover .photo img { transform: scale(1.07); }
+  .pill { position: absolute; top: 12px; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; letter-spacing: .03em; }
+  .pill.state { left: 12px; background: rgba(10, 16, 24, .82); color: #fff; display: inline-flex; align-items: center; gap: 6px; }
+  .pill.state i { width: 8px; height: 8px; border-radius: 50%; background: #8A97A4; }
+  .pill.state.open i { background: #4BD491; animation: ping 1.6s infinite; }
+  .pill.kind { right: 12px; background: linear-gradient(135deg, var(--gold), var(--gold-2)); color: var(--gold-ink); text-transform: uppercase; font-size: 11px; letter-spacing: .08em; }
+  .sbody { display: grid; gap: 10px; padding: 18px; flex: 1; align-content: start; }
+  .sbody h3 { font-size: 24px; font-weight: 800; letter-spacing: -.01em; }
+  .where { margin: 0; color: var(--muted); font-size: 14px; }
+  .tagline { margin: 0; font-weight: 500; }
+  .offer { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 6px; }
+  .offer li { display: flex; align-items: baseline; gap: 8px; font-size: 14px; }
+  .offer li::after { content: ""; order: 1; flex: 1; border-bottom: 1px dotted var(--line); transform: translateY(-3px); }
+  .offer span:first-child { order: 0; }
+  .offer span:last-child { order: 2; font-variant-numeric: tabular-nums; font-weight: 700; }
+  .offer .more { color: var(--muted); }
+  .offer .more::after { display: none; }
+  .srow { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+
+  /* Services */
+  .svc-list { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--ink); }
+  .svc { position: relative; isolation: isolate; display: grid; grid-template-columns: 1fr auto auto; gap: 4px 20px; align-items: center; padding: 16px 0; border-bottom: 1px solid var(--line);
+         animation: rise .55s cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(var(--i) * 40ms); }
+  .svc::before { content: ""; position: absolute; z-index: -1; inset: 0 -12px; border-radius: 10px; opacity: 0; transition: opacity .25s; pointer-events: none;
+                 background: radial-gradient(280px circle at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--gold) 26%, transparent), transparent 70%); }
+  .svc:hover::before { opacity: 1; }
+  .svc h3 { font-size: 20px; font-weight: 600; letter-spacing: 0; transition: transform .25s; }
+  .svc:hover h3 { transform: translateX(6px); }
+  .svc .note { grid-column: 1; color: var(--muted); font-size: 14px; margin: 0; }
+  .svc .cat { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+  .svc .meta { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .svc .price { font-family: var(--font-display); font-weight: 800; font-size: 22px; display: block; }
+  .svc .mins { color: var(--muted); font-size: 14px; }
+  .svc .go { grid-row: 1 / span 2; grid-column: 3; }
+  @media (max-width: 560px) {
+    .svc { grid-template-columns: 1fr auto; }
+    .svc .meta { grid-column: 2; grid-row: 1; }
+    .svc .note { grid-column: 1 / -1; }
+    .svc .go { grid-column: 1 / -1; grid-row: auto; justify-self: start; margin-top: 6px; }
+  }
+
+  /* Team */
+  .team { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); gap: 18px; }
+  .person { display: grid; gap: 14px; padding: 18px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; min-width: 0;
+            transition: transform .18s ease-out, border-color .25s, box-shadow .25s; will-change: transform; }
+  .person:hover { border-color: var(--gold); box-shadow: 0 14px 30px rgba(0, 0, 0, .12); }
+  .person .top { display: flex; gap: 16px; align-items: center; min-width: 0; }
+  .avatar { position: relative; isolation: isolate; flex: none; width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center;
+            font-family: var(--font-display); font-weight: 800; font-size: 22px; background: var(--surface-2); border: 3px solid var(--surface); }
+  .avatar::before { content: ""; position: absolute; z-index: -1; inset: -5px; border-radius: 50%; animation: spin 5s linear infinite;
+                    background: conic-gradient(var(--gold), transparent 30%, var(--gold-2) 55%, transparent 80%, var(--gold)); }
+  .person h3 { font-size: 18px; font-weight: 600; }
+  .person p { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+
+  /* Booking desk */
+  .desk { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+  @media (max-width: 860px) { .desk { grid-template-columns: minmax(0, 1fr); } }
+  .form { display: grid; gap: 26px; border-radius: 14px; }
+  .desk.flash .form { animation: flash 1.1s ease-out; }
+  fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+  legend { padding: 0; margin-bottom: 10px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+  legend .n { width: 28px; height: 28px; border-radius: 50%; display: inline-grid; place-items: center; background: var(--ink); color: var(--bg); font-size: 13px; transition: background .3s, color .3s; }
+  legend .n.done { background: linear-gradient(135deg, var(--gold), var(--gold-2)); color: var(--gold-ink); animation: pop .4s both; }
+  label { font-weight: 500; font-size: 14px; display: block; margin-bottom: 6px; }
+  select, input, textarea { width: 100%; min-height: 46px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); transition: border-color .2s, box-shadow .2s; }
+  select:focus, input:focus, textarea:focus { outline: none; border-color: var(--gold-2); box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold) 40%, transparent); }
+  textarea { min-height: 76px; resize: vertical; }
+  .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 14px; }
+  .fields .full { grid-column: 1 / -1; }
+  .vh { position: absolute; left: -9999px; }
+
+  .strip { position: relative; display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 10px; }
+  .day { flex: none; width: 66px; padding: 8px 0 6px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); cursor: pointer; text-align: center; line-height: 1.15;
+         transition: transform .15s, border-color .2s, background .2s; }
+  .day:not(:disabled):hover { transform: translateY(-3px); border-color: var(--gold); }
+  .day .d { display: block; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; font-weight: 700; }
+  .day .n { display: block; font-family: var(--font-display); font-size: 24px; font-weight: 800; }
+  .day .m { display: block; font-size: 12px; color: var(--muted); }
+  .day .x { display: block; font-size: 11px; min-height: 14px; color: var(--red); font-weight: 700; }
+  .day[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold); transform: translateY(-3px); }
+  .day[aria-pressed="true"] .d, .day[aria-pressed="true"] .m { color: var(--bg); }
+  .day:disabled { opacity: .5; cursor: not-allowed; }
+  .slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+  .slot { min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); cursor: pointer; font-variant-numeric: tabular-nums; font-weight: 500;
+          animation: pop .35s both; animation-delay: calc(var(--i) * 18ms); transition: transform .15s, border-color .2s, background .2s; }
+  .slot:hover { border-color: var(--gold); transform: translateY(-2px); }
+  .slot[aria-pressed="true"] { background: linear-gradient(135deg, var(--gold), var(--gold-2)); border-color: var(--gold-2); color: var(--gold-ink); font-weight: 700; transform: scale(1.05); }
+  .empty { color: var(--muted); margin: 0; padding: 14px; border: 1px dashed var(--line); border-radius: 8px; grid-column: 1 / -1; }
+
+  .summary { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 84px); background: var(--surface); border: 1px solid var(--line); border-top: 4px solid var(--gold);
+             border-radius: 14px; padding: 22px; display: grid; gap: 14px; overflow: hidden; }
+  .summary.shake { animation: shake .45s; }
+  @media (max-width: 860px) { .summary { position: static; } }
+  .summary h3 { font-size: 22px; font-weight: 800; }
+  .stamp { position: absolute; top: 18px; right: 14px; padding: 4px 10px; border: 2px solid var(--gold-2); border-radius: 6px; color: var(--gold-2); font-weight: 800; font-size: 12px;
+           letter-spacing: .1em; text-transform: uppercase; opacity: 0; transform: rotate(-8deg); pointer-events: none; }
+  .stamp.on { animation: stamp .45s cubic-bezier(.2,.8,.3,1) both; }
+  :root[data-theme="dark"] .stamp, :root:not([data-theme="light"]) .stamp { color: var(--gold); border-color: var(--gold); }
+  :root[data-theme="light"] .stamp { color: var(--gold-2); border-color: var(--gold-2); }
+  .meter { height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
+  .meter i { display: block; height: 100%; width: 0; border-radius: 3px; background: linear-gradient(90deg, var(--gold-2), var(--gold)); transition: width .5s cubic-bezier(.2,.7,.2,1); }
+  dl { margin: 0; display: grid; gap: 10px; }
+  dl div { display: flex; justify-content: space-between; gap: 16px; border-bottom: 1px solid var(--line); padding-bottom: 8px; }
+  dt { color: var(--muted); font-size: 14px; }
+  dd { margin: 0; text-align: right; font-weight: 500; min-width: 0; overflow-wrap: anywhere; }
+  .total { display: flex; justify-content: space-between; align-items: baseline; font-family: var(--font-display); padding-top: 4px; border-top: 2px dashed var(--line); }
+  .total span:first-child { font-size: 16px; }
+  .total span:last-child { font-size: 34px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .hint { color: var(--muted); font-size: 14px; margin: 0; }
+  .todo { font-size: 14px; margin: 0; color: var(--muted); }
+  .msg { min-height: 22px; font-size: 14px; margin: 0; color: var(--ink); }
+  .fallback { display: none; }
+  .fallback.on { display: block; }
+
+  /* Visit */
+  .visit { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 32px; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  td { padding: 9px 0; border-bottom: 1px solid var(--line); }
+  td:last-child { text-align: right; }
+  tr.today td { font-weight: 700; color: var(--accent); }
+  .contact p { margin: 0 0 12px; }
+  .contact .lbl { display: block; color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: .06em; font-weight: 700; }
+  footer { border-top: 1px solid var(--line); padding-block: 28px 110px; color: var(--muted); font-size: 14px; }
+
+  .confetti { position: fixed; width: 8px; height: 12px; border-radius: 2px; z-index: 60; pointer-events: none; animation: burst .95s cubic-bezier(.2,.8,.3,1) forwards; }
+
+  /* Assistant */
+  .fab { position: fixed; z-index: 40; right: calc(16px + env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+         display: inline-flex; align-items: center; gap: 10px; min-height: 54px; padding: 0 20px 0 16px; border-radius: 999px; border: 2px solid var(--gold-2); cursor: pointer;
+         background: linear-gradient(135deg, var(--gold), var(--gold-2)); color: var(--gold-ink); font-weight: 800; box-shadow: 0 10px 26px rgba(0, 0, 0, .28);
+         transition: transform .18s, box-shadow .2s; }
+  .fab:hover { transform: translateY(-3px); }
+  .fab::before { content: ""; position: absolute; inset: -2px; border-radius: 999px; border: 2px solid var(--gold); animation: ring 2.2s ease-out infinite; pointer-events: none; }
+  .fab svg { width: 24px; height: 24px; flex: none; }
+  .panel { position: fixed; z-index: 41; right: calc(16px + env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+           width: min(410px, calc(100vw - 32px)); height: min(640px, calc(100vh - 100px)); height: min(640px, calc(100dvh - 100px));
+           display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-top: 4px solid var(--gold); border-radius: 16px;
+           box-shadow: 0 24px 60px rgba(0, 0, 0, .4); overflow: hidden; animation: panelIn .3s cubic-bezier(.2,.8,.3,1) both; }
+  .phead { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+  .phead .av { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(135deg, var(--gold), var(--gold-2)); color: var(--gold-ink);
+               font-family: var(--font-display); font-weight: 800; flex: none; }
+  .phead .who { flex: 1; min-width: 0; }
+  .phead strong { display: block; font-family: var(--font-display); font-size: 17px; line-height: 1.1; }
+  .mode { font-size: 12px; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
+  .mode i { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+  .mode.on i { background: var(--ok); animation: ping 1.6s infinite; }
+  .x { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); background: transparent; cursor: pointer; font-size: 18px; line-height: 1; }
+  .x:hover { border-color: var(--gold); }
+  .conn { border-bottom: 1px solid var(--line); background: var(--surface-2); font-size: 13px; }
+  .conn summary { cursor: pointer; padding: 8px 14px; font-weight: 700; list-style-position: inside; }
+  .conn .inner { padding: 0 14px 12px; display: grid; gap: 8px; }
+  .conn .row { display: flex; gap: 8px; }
+  .conn input { min-height: 38px; font-size: 13px; border-radius: 999px; padding: 6px 12px; }
+  .conn p { margin: 0; color: var(--muted); }
+  .log { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; background: var(--bg); }
+  .bub { max-width: 88%; display: grid; gap: 8px; animation: rise .3s both; }
+  .bub .txt { padding: 10px 14px; border-radius: 16px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 15px; line-height: 1.45; }
+  .bub.bot { align-self: flex-start; }
+  .bub.bot .txt { background: var(--surface); border: 1px solid var(--line); border-bottom-left-radius: 4px; }
+  .bub.me { align-self: flex-end; }
+  .bub.me .txt { background: linear-gradient(135deg, var(--gold), var(--gold-2)); color: var(--gold-ink); border-bottom-right-radius: 4px; font-weight: 500; }
+  .bub .acts { display: flex; flex-wrap: wrap; gap: 8px; }
+  .txt.typing { display: inline-flex; gap: 5px; padding: 14px; }
+  .txt.typing i { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); animation: bob 1s infinite; }
+  .txt.typing i:nth-child(2) { animation-delay: .15s; }
+  .txt.typing i:nth-child(3) { animation-delay: .3s; }
+  .cchips { display: flex; gap: 8px; overflow-x: auto; padding: 8px 14px 2px; background: var(--bg); min-height: 0; }
+  .cchips:empty { display: none; }
+  .cchips .chip { flex: none; min-height: 34px; padding: 4px 12px; font-size: 13px; }
+  .send { display: flex; gap: 8px; padding: 12px 14px; border-top: 1px solid var(--line); background: var(--surface); }
+  .send input { border-radius: 999px; padding-inline: 16px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    .reveal { opacity: 1; transform: none; }
+    .stamp.on { opacity: 1; }
+  }
+</style>
+</head><body>
+
+
+<header id="hdr">
+  <div class="wrap bar">
+    <a class="logo" href="#top" id="logo">FADE <b>&amp;</b> FLAIR</a>
+    <nav aria-label="Main">
+      <a href="#shops">Shops</a>
+      <a href="#services">Services</a>
+      <a href="#team">Team</a>
+      <a href="#book">Book</a>
+      <a href="#visit">Visit</a>
+    </nav>
+    <button class="theme" type="button" id="themeBtn" aria-label="Switch between light and dark theme">◐</button>
+    <a class="btn small" href="#book">Book a chair</a>
+  </div>
+  <div class="pole" aria-hidden="true"></div>
+  <div class="progress" id="progress" aria-hidden="true"></div>
+</header>
+
+<main id="top">
+  <div class="herowrap">
+    <section class="wrap hero">
+      <p class="status"><span class="dot" id="dot"></span><span id="openStatus">Checking hours…</span></p>
+      <h1><span class="w" style="--d:0">Find</span> <span class="w" style="--d:1">your</span> <span class="w" style="--d:2"><em>chair.</em></span></h1>
+      <p class="lead" id="lead"></p>
+      <div class="cta">
+        <a class="btn shine magnetic" href="#shops">Browse the shops</a>
+        <span class="next" id="nextFree"></span>
+      </div>
+      <div class="picks">
+        <p>Not sure? What do you need today?</p>
+        <div class="chips" id="picks"></div>
+      </div>
+      <div class="stats" id="stats"></div>
+    </section>
+  </div>
+
+  <div class="marquee" aria-hidden="true"><div class="track" id="track"></div></div>
+
+  <section class="wrap block" id="shops" aria-labelledby="h-shops">
+    <div class="head reveal">
+      <h2 id="h-shops">Barbershops &amp; salons</h2>
+      <div class="chips" id="kinds" role="group" aria-label="Filter shops by type"></div>
+    </div>
+    <p class="sub">Six sample shops across Nairobi. Each one has its own prices, hours and team. Pick one to see what it offers or to book.</p>
+    <div class="shops" id="shopGrid"></div>
+  </section>
+
+  <section class="wrap block" id="services" aria-labelledby="h-services">
+    <div class="head reveal">
+      <h2 id="h-services">Services &amp; prices</h2>
+      <div class="chips" id="filters" role="group" aria-label="Filter services by shop"></div>
+    </div>
+    <ul class="svc-list" id="svcList"></ul>
+  </section>
+
+  <section class="wrap block" id="team" aria-labelledby="h-team">
+    <div class="head reveal"><h2 id="h-team">The teams</h2></div>
+    <div class="team" id="teamGrid"></div>
+  </section>
+
+  <section class="wrap block" id="book" aria-labelledby="h-book">
+    <div class="head reveal"><h2 id="h-book">Book a chair</h2></div>
+    <div class="desk reveal" id="desk">
+      <form class="form" id="bookForm" autocomplete="on" novalidate>
+        <fieldset>
+          <legend><span class="n" id="n1">1</span> Shop</legend>
+          <label for="shop" class="vh">Shop</label>
+          <select id="shop"></select>
+        </fieldset>
+
+        <fieldset>
+          <legend><span class="n" id="n2">2</span> Service</legend>
+          <label for="service" class="vh">Service</label>
+          <select id="service"></select>
+        </fieldset>
+
+        <fieldset>
+          <legend><span class="n" id="n3">3</span> Who</legend>
+          <div class="chips" id="staff" role="group" aria-label="Choose who cuts or styles"></div>
+        </fieldset>
+
+        <fieldset>
+          <legend><span class="n" id="n4">4</span> Day</legend>
+          <div class="strip" id="days" role="group" aria-label="Choose a day"></div>
+        </fieldset>
+
+        <fieldset>
+          <legend><span class="n" id="n5">5</span> Time</legend>
+          <div id="slots" class="slots" role="group" aria-label="Choose a time"></div>
+        </fieldset>
+
+        <fieldset>
+          <legend><span class="n" id="n6">6</span> Your details</legend>
+          <div class="fields">
+            <div><label for="name">Name</label><input id="name" name="name" autocomplete="name" placeholder="Your name"></div>
+            <div><label for="phone">Phone (WhatsApp)</label><input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="0712 345 678"></div>
+            <div class="full"><label for="notes">Notes (optional)</label><textarea id="notes" name="notes" placeholder="Reference photo, hair length, allergies…"></textarea></div>
+          </div>
+        </fieldset>
+      </form>
+
+      <aside class="summary" id="summary" aria-live="polite">
+        <span class="stamp" id="stamp">Ready</span>
+        <h3>Your booking</h3>
+        <div class="meter" aria-hidden="true"><i id="meter"></i></div>
+        <p class="todo" id="todo"></p>
+        <dl>
+          <div><dt>Shop</dt><dd id="sShop">-</dd></div>
+          <div><dt>Service</dt><dd id="sService">-</dd></div>
+          <div><dt>With</dt><dd id="sStaff">-</dd></div>
+          <div><dt>When</dt><dd id="sWhen">Pick a day and time</dd></div>
+          <div><dt>Takes about</dt><dd id="sMins">-</dd></div>
+        </dl>
+        <div class="total"><span>Total</span><span id="sTotal">KSh 0</span></div>
+        <a class="btn" id="wa" href="#book" target="_blank" rel="noopener" aria-disabled="true">Send on WhatsApp</a>
+        <button class="btn ghost" type="button" id="copy">Copy booking details</button>
+        <p class="msg" id="msg" role="status"></p>
+        <textarea class="fallback" id="fallback" readonly aria-label="Booking details to copy"></textarea>
+        <p class="hint">This sends a booking request. The shop replies on WhatsApp to confirm your time.</p>
+      </aside>
+    </div>
+  </section>
+
+  <section class="wrap block" id="visit" aria-labelledby="h-visit">
+    <div class="head reveal"><h2 id="h-visit">Visit</h2></div>
+    <div class="visit reveal">
+      <table aria-label="Opening hours"><tbody id="hoursTable"></tbody></table>
+      <div class="contact" id="contact"></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap" id="foot"></div>
+</footer>
+
+<!-- Assistant -->
+<button class="fab" type="button" id="fab" aria-expanded="false" aria-controls="panel">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01"/></svg>
+  Ask us
+</button>
+<section class="panel" id="panel" role="dialog" aria-label="Help assistant" hidden>
+  <div class="phead">
+    <div class="av" aria-hidden="true">C</div>
+    <div class="who"><strong>Help desk</strong><span class="mode" id="mode"><i></i><span id="modeText">Helper mode</span></span></div>
+    <button class="x" type="button" id="closeChat" aria-label="Close the assistant">✕</button>
+  </div>
+  <details class="conn" id="conn">
+    <summary>Connect the AI</summary>
+    <div class="inner">
+      <p>Paste the tunnel link from your Colab notebook. Without it, the helper still answers common questions.</p>
+      <div class="row">
+        <label for="tunnel" class="vh">AI server URL</label>
+        <input id="tunnel" placeholder="https://your-tunnel.trycloudflare.com" inputmode="url" autocomplete="off">
+        <button class="btn small" type="button" id="connectBtn">Connect</button>
+      </div>
+      <p id="connStatus" role="status"></p>
+    </div>
+  </details>
+  <div class="log" id="log" role="log" aria-live="polite" aria-label="Conversation"></div>
+  <div class="cchips" id="chatChips"></div>
+  <form class="send" id="chatForm" autocomplete="off">
+    <label for="chatInput" class="vh">Your message</label>
+    <input id="chatInput" placeholder="Ask about prices, hours, or a problem…" maxlength="400">
+    <button class="btn small" type="submit" id="sendBtn">Send</button>
+  </form>
+</section>
+
+<script>
+/* ═══════════════════════════════════════════════════════════════════════════
+   TEMPLATE SETTINGS. To make this your directory, change only this block.
+   1. SHOPS_CSV: one shop per line. Hours look like 08:00-19:00, or the word closed.
+      photo: leave empty to use the drawn picture, or put the path of your own photo,
+      for example photos/crown.jpg, published next to this page.
+   2. SERVICES_CSV and TEAM_CSV: one item per line. The shop column is the shop id.
+      No commas inside values.
+   3. QUICK_PICKS: the shortcut buttons in the hero. Names must match the data.
+   4. POLICIES: what the assistant tells customers. Edit these to match each shop.
+   5. BLOCKS: holidays and time off. These times are hidden from the booking page.
+   All shop names, numbers and prices below are made-up samples.
+   ═══════════════════════════════════════════════════════════════════════════ */
+const SHOPS_CSV = `id, name, type, area, address, phone, whatsapp, tagline, mon_fri, sat, sun, photo
+crown, Crown & Comb, both, Kilimani, Ngong Road Kilimani, 0700 000 001, 254700000001, Barbers and stylists under one roof, 08:00-19:00, 08:00-20:00, 10:00-16:00,
+fade, Fade Factory, barbershop, Westlands, Mpaka Road Westlands, 0700 000 002, 254700000002, Skin fades and sharp line-ups, 07:30-20:00, 07:30-20:00, 09:00-17:00,
+zuri, Zuri Braids & Beauty, salon, CBD, Moi Avenue CBD, 0700 000 003, 254700000003, Braids locs and weaves done right, 08:00-18:30, 08:00-18:30, closed,
+blade, Blade & Barrel, barbershop, Karen, Karen Road Karen, 0700 000 004, 254700000004, Hot towel shaves and grooming, 09:00-19:00, 09:00-19:00, 11:00-15:00,
+glow, Glow Studio, salon, Lavington, James Gichuru Road Lavington, 0700 000 005, 254700000005, Nails silk press and skin care, 09:00-19:00, 09:00-19:00, 11:00-16:00,
+mtaani, Mtaani Cuts, barbershop, Ngara, Ngara Road Ngara, 0700 000 006, 254700000006, Honest cuts at honest prices, 07:00-21:00, 07:00-21:00, 08:00-18:00,`;
+
+// category is barbershop or salon. minutes is how long the chair is busy.
+const SERVICES_CSV = `shop, category, name, minutes, price_ksh, note
+crown, barbershop, Classic Cut, 30, 500, Scissors or clippers with a clean line-up
+crown, barbershop, Skin Fade, 45, 700, Low mid or high fade blended to the skin
+crown, barbershop, Beard Trim & Shape, 20, 300, Trim shape and edge
+crown, salon, Wash & Blow-dry, 45, 800, Shampoo conditioner and blow-dry
+crown, salon, Box Braids, 180, 3500, Medium length. Bring your own hair or ask us
+crown, salon, Silk Press, 90, 3000, Wash treatment and silk press finish
+fade, barbershop, Skin Fade, 45, 800, Taper or drop fade with a razor finish
+fade, barbershop, Classic Cut, 30, 600, Clean cut with a neat hairline
+fade, barbershop, Beard Sculpt, 25, 400, Shaped with a hot towel
+fade, barbershop, Kids Cut, 30, 400, Patient barbers for under 12s
+fade, barbershop, Cut + Beard Combo, 60, 1000, Any cut with a full beard shape
+fade, barbershop, Hair Colour Touch-up, 60, 1200, Black or brown colour refresh
+zuri, salon, Cornrows, 90, 1200, Straight back or simple patterns
+zuri, salon, Box Braids, 180, 3000, Medium length with parting done by hand
+zuri, salon, Knotless Braids, 240, 4500, Lighter on the scalp and long lasting
+zuri, salon, Faux Locs, 240, 5000, Soft locs in your choice of length
+zuri, salon, Weave Install, 120, 2500, Sew-in or glue-in with a neat finish
+zuri, salon, Wash & Blow-dry, 45, 700, Shampoo conditioner and blow-dry
+blade, barbershop, Executive Cut, 45, 1500, Consultation cut and hot towel finish
+blade, barbershop, Hot Towel Shave, 40, 1200, Straight razor shave with a warm towel
+blade, barbershop, Beard Design, 30, 900, Detailed shaping and oils
+blade, barbershop, Cut + Shave Package, 75, 2400, Executive cut with a hot towel shave
+blade, barbershop, Scalp Treatment, 30, 1000, Deep clean and massage
+glow, salon, Gel Manicure, 45, 1200, Shape cuticle care and gel colour
+glow, salon, Acrylic Full Set, 90, 2800, Full set with your choice of shape
+glow, salon, Pedicure, 60, 1500, Soak scrub and polish
+glow, salon, Silk Press, 90, 3200, Wash treatment and silk press finish
+glow, salon, Bridal Makeup Trial, 60, 3500, Full trial with lashes
+glow, salon, Express Facial, 40, 1800, Cleanse exfoliate and mask
+mtaani, barbershop, Classic Cut, 25, 250, Quick clean cut
+mtaani, barbershop, Skin Fade, 35, 350, Fade done by a patient barber
+mtaani, barbershop, Kids Cut, 25, 200, Under 12s
+mtaani, barbershop, Beard Trim, 15, 150, Trim and edge
+mtaani, barbershop, Hair Dye, 40, 500, Black or brown`;
+
+// does is barbershop, salon or both. off_days: mon tue wed thu fri sat sun, or none.
+const TEAM_CSV = `shop, name, role, does, off_days
+crown, Brian, Master barber, barbershop, mon
+crown, Kevo, Barber, barbershop, sun
+crown, Wanjiru, Senior stylist, salon, mon
+crown, Achieng, Braiding specialist, salon, tue
+fade, Dennis, Head barber, barbershop, none
+fade, Salim, Barber, barbershop, tue
+fade, Peter, Barber, barbershop, sun
+zuri, Mama Njeri, Lead braider, salon, sun
+zuri, Zawadi, Stylist, salon, wed
+zuri, Mercy, Weave specialist, salon, tue
+blade, James, Master barber, barbershop, sun
+blade, Omondi, Barber, barbershop, mon
+glow, Faith, Nail technician, salon, mon
+glow, Linda, Stylist, salon, sun
+glow, Cynthia, Makeup artist, salon, tue
+mtaani, Otieno, Barber, barbershop, none
+mtaani, Kamau, Barber, barbershop, sun
+mtaani, Juma, Barber, barbershop, none`;
+
+// Shortcut buttons under the headline: shop name and service name must match the data
+const QUICK_PICKS = [
+  { label: "A fresh fade",        shop: "Fade Factory",         service: "Skin Fade" },
+  { label: "A quick budget cut",  shop: "Mtaani Cuts",          service: "Classic Cut" },
+  { label: "A hot towel shave",   shop: "Blade & Barrel",       service: "Hot Towel Shave" },
+  { label: "Long-lasting braids", shop: "Zuri Braids & Beauty", service: "Box Braids" },
+  { label: "Nails",               shop: "Glow Studio",          service: "Gel Manicure" },
+  { label: "Silk press",          shop: "Crown & Comb",         service: "Silk Press" },
+];
+
+// What the assistant tells customers. Sample wording: change it to match your shops.
+const POLICIES = {
+  cancel: "Please cancel or move your booking at least 2 hours before your time by messaging the shop on WhatsApp.",
+  late: "If you are more than 15 minutes late, the shop may move you to the next free time.",
+  payment: "You pay in the shop after your service. Ask the shop which payment methods it takes, such as cash or M-Pesa.",
+  unhappy: "If you are unhappy with a cut or style, tell the shop within 48 hours so they can put it right.",
+  deposit: "Long services such as braids may need a deposit. The shop will tell you when it confirms your booking.",
+};
+
+// Closed days or time off. shop is a shop id or all. staff is a team name or all. Times are 24-hour.
+const BLOCKS = [
+  { date: "2026-12-25", shop: "all",   staff: "all",   from: "00:00", to: "23:59", why: "Christmas Day" },
+  { date: "2027-01-01", shop: "all",   staff: "all",   from: "00:00", to: "23:59", why: "New Year" },
+  { date: "2026-12-02", shop: "crown", staff: "Brian", from: "10:00", to: "13:00", why: "Sample: Brian at an appointment" },
+];
+/* ═════════════════════════ END OF TEMPLATE SETTINGS ═════════════════════════ */
+
+/* ═══ AI connection (the NAIROlab chat plumbing, without the SQL part) ═══ */
+const AI = (() => {
+  let BASE = "";
+  const settings = { chatModel: "qwen3:8b", temperature: 0.4 };
+
+  async function request(path, body) {
+    if (!BASE) throw new Error("Not connected. Paste the tunnel URL and press Connect.");
+    const options = body === undefined ? {} :
+      { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
+    const reply = await fetch(BASE + path, options);
+    if (!reply.ok) throw new Error("HTTP " + reply.status + " from " + path + ": " + (await reply.text()).slice(0, 200));
+    return reply;
+  }
+  async function connect(url) {
+    const clean = String(url || "").trim().replace(/\/+$/, "");
+    if (!/^https?:\/\//.test(clean)) throw new Error("The URL must start with https://");
+    BASE = clean;
+    try {
+      const data = await (await request("/api/tags")).json();
+      return data.models.map((m) => m.name);
+    } catch (error) { BASE = ""; throw error; }
+  }
+  function cleanUp(text) { return text.replace(/<think>[\s\S]*?(<\/think>|$)/g, "").trim(); }
+  async function chat(messages, { system, onToken } = {}) {
+    const all = system ? [{ role: "system", content: system }, ...messages] : messages;
+    const reply = await request("/api/chat", {
+      model: settings.chatModel, messages: all, stream: true, think: false,
+      options: { temperature: settings.temperature },
+    });
+    const reader = reply.body.getReader(), decoder = new TextDecoder();
+    let pending = "", text = "";
+    const take = (line) => {
+      if (!line.trim()) return;
+      const chunk = JSON.parse(line);
+      if (chunk.error) throw new Error(chunk.error);
+      text += (chunk.message && chunk.message.content) || "";
+      if (onToken) onToken(cleanUp(text));
+    };
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      pending += decoder.decode(value, { stream: true });
+      const lines = pending.split("\n");
+      pending = lines.pop();
+      lines.forEach(take);
+    }
+    take(pending);
+    return cleanUp(text);
+  }
+  function explain(error) {
+    const text = String((error && error.message) || error);
+    if (/Failed to fetch|NetworkError|Load failed|fetch failed/.test(text))
+      return "Could not reach the server. Check the URL and that the Colab cell is still running. Shared page links block outside servers, so use the downloaded copy of this page for the live AI.";
+    if (text.includes("HTTP 403")) return "The server refused the request (403). Check the Colab notebook's OLLAMA_ORIGINS and host-header settings.";
+    if (/model .*not found/i.test(text)) return "The server doesn't have that model. Pull it in Colab first. (" + text + ")";
+    return text;
+  }
+  return { settings, connect, chat, explain };
+})();
+
+/* ═══ Helpers ═══ */
+const $ = (id) => document.getElementById(id);
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined && text !== null) node.textContent = text;
+  return node;
+}
+const escapeHTML = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const DAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const DAY_LONG = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const MONTH = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const pad = (n) => String(n).padStart(2, "0");
+const toMin = (hhmm) => { const [h, m] = hhmm.split(":").map(Number); return h * 60 + m; };
+const fmtTime = (min) => { const h = Math.floor(min / 60), m = min % 60; return ((h + 11) % 12 + 1) + ":" + pad(m) + " " + (h < 12 ? "AM" : "PM"); };
+const dateKey = (d) => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+const money = (n) => "KSh " + Math.round(n).toLocaleString("en-US");
+const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const finePointer = () => window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const kindLabel = (t) => t === "both" ? "Barber + salon" : t === "barbershop" ? "Barbershop" : "Salon";
+
+function parseCSV(text, numberColumns = []) {
+  const lines = text.trim().split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const columns = lines[0].split(",").map((c) => c.trim());
+  return lines.slice(1).map((line) => {
+    const values = line.split(",").map((v) => v.trim());
+    return Object.fromEntries(columns.map((c, i) => [c, numberColumns.includes(c) ? Number(values[i]) : (values[i] || "")]));
+  });
+}
+
+/* ═══ Data ═══ */
+const range = (v) => { if (!v || v === "closed") return null; const [a, b] = v.split("-"); return [toMin(a), toMin(b)]; };
+const SHOPS = parseCSV(SHOPS_CSV).map((s) => {
+  const wk = range(s.mon_fri), sa = range(s.sat), su = range(s.sun);
+  return { ...s, hours: [su, wk, wk, wk, wk, wk, sa] };       // Sunday first, like Date.getDay()
+});
+const SHOP_BY_ID = Object.fromEntries(SHOPS.map((s) => [s.id, s]));
+const SERVICES = parseCSV(SERVICES_CSV, ["minutes", "price_ksh"]).filter((s) => SHOP_BY_ID[s.shop]);
+const TEAM = parseCSV(TEAM_CSV).filter((p) => SHOP_BY_ID[p.shop])
+  .map((p) => ({ ...p, off: p.off_days === "none" ? [] : p.off_days.toLowerCase().split(/\s+/) }));
+const servicesOf = (shopId) => SERVICES.filter((s) => s.shop === shopId);
+const shopByName = (name) => SHOPS.find((s) => s.name.toLowerCase() === String(name).trim().toLowerCase());
+
+// The days customers can pick, starting today
+const DAYS_AHEAD = 14, SLOT_STEP = 30, LEAD_MINUTES = 60;
+const DAYS = Array.from({ length: DAYS_AHEAD }, (_, i) => {
+  const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + i); return d;
+});
+const DAY_BY_KEY = Object.fromEntries(DAYS.map((d) => [dateKey(d), d]));
+
+/* ═══ Pictures: a drawn scene for every shop, or your own photo when the photo column has a path ═══ */
+const PALETTES = [
+  { wall1: "#2E4A66", wall2: "#1D3149", floor: "#3B2A22", leather: "#B7352B", accent: "#E4B84F" },
+  { wall1: "#3A3D45", wall2: "#202228", floor: "#2A2A2E", leather: "#16161A", accent: "#EBC15E" },
+  { wall1: "#F3D9D2", wall2: "#E2B7AE", floor: "#C9A98F", leather: "#7A3E5C", accent: "#C99A3A" },
+  { wall1: "#4A382C", wall2: "#2A1F19", floor: "#1E1612", leather: "#7B4B2A", accent: "#DDAA45" },
+  { wall1: "#E9E2F4", wall2: "#CFC3E6", floor: "#B7A9C9", leather: "#FFFFFF", accent: "#B58529" },
+  { wall1: "#2F5B4F", wall2: "#1D3D35", floor: "#2D2A25", leather: "#C8372D", accent: "#E4B84F" },
+];
+const plant = (cx, by) => '<rect x="' + (cx - 12) + '" y="' + (by - 26) + '" width="24" height="26" rx="4" fill="#B8654A"/>' +
+  '<ellipse cx="' + (cx - 10) + '" cy="' + (by - 40) + '" rx="8" ry="18" fill="#3F8F5F" transform="rotate(-25 ' + (cx - 10) + ' ' + (by - 40) + ')"/>' +
+  '<ellipse cx="' + (cx + 10) + '" cy="' + (by - 40) + '" rx="8" ry="18" fill="#357A52" transform="rotate(25 ' + (cx + 10) + ' ' + (by - 40) + ')"/>' +
+  '<ellipse cx="' + cx + '" cy="' + (by - 46) + '" rx="8" ry="20" fill="#4BA56E"/>';
+
+function shopArt(shop, i) {
+  const p = PALETTES[i % PALETTES.length], id = "a" + i, name = escapeHTML(shop.name);
+  const defs = '<defs><linearGradient id="w' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + p.wall1 + '"/><stop offset="1" stop-color="' + p.wall2 + '"/></linearGradient>' +
+    '<linearGradient id="m' + id + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#EAF3FA"/><stop offset="1" stop-color="#9DB8CC"/></linearGradient>' +
+    '<clipPath id="p' + id + '"><rect x="40" y="60" width="22" height="122" rx="11"/></clipPath></defs>';
+  const floor = '<rect y="205" width="400" height="55" fill="' + p.floor + '"/><path d="M0 222H400M0 240H400M90 205V222M250 222V240M170 240V260" stroke="#000" stroke-opacity=".18"/>';
+  let scene;
+  if (shop.type === "salon") {
+    const mirror = (x) => '<path d="M' + x + ' 176V92a46 46 0 0 1 92 0V176Z" fill="url(#m' + id + ')" stroke="' + p.accent + '" stroke-width="5"/>' +
+      '<path d="M' + (x + 14) + ' 170L' + (x + 40) + ' 70L' + (x + 52) + ' 70L' + (x + 26) + ' 170Z" fill="#fff" opacity=".3"/>';
+    const chair = (x) => '<rect x="' + (x + 12) + '" y="128" width="68" height="52" rx="14" fill="' + p.leather + '" stroke="#00000022"/>' +
+      '<rect x="' + (x + 4) + '" y="172" width="84" height="24" rx="10" fill="' + p.leather + '" stroke="#00000022"/>' +
+      '<rect x="' + (x + 38) + '" y="196" width="16" height="12" fill="#555"/><ellipse cx="' + (x + 46) + '" cy="214" rx="34" ry="8" fill="#2A2A2E"/>';
+    const lamp = (x) => '<line x1="' + x + '" y1="0" x2="' + x + '" y2="30" stroke="#888"/><circle cx="' + x + '" cy="38" r="12" fill="' + p.accent + '"/>';
+    scene = mirror(60) + mirror(248) + floor + chair(60) + chair(248) + plant(200, 206) + lamp(106) + lamp(294);
+  } else {
+    let stripes = "";
+    for (let k = 0; k < 7; k++) stripes += '<path d="M40 ' + (64 + k * 28) + ' l22 -12 v10 l-22 12z" fill="#C8372D"/><path d="M40 ' + (78 + k * 28) + ' l22 -12 v10 l-22 12z" fill="#2358A8"/>';
+    scene = floor +
+      '<rect x="130" y="30" width="176" height="134" rx="10" fill="url(#m' + id + ')" stroke="' + p.accent + '" stroke-width="6"/>' +
+      '<path d="M152 160L204 36L226 36L174 160Z" fill="#fff" opacity=".3"/><path d="M236 160L268 84L278 84L246 160Z" fill="#fff" opacity=".2"/>' +
+      '<g clip-path="url(#p' + id + ')"><rect x="40" y="60" width="22" height="122" fill="#fff"/>' + stripes + '</g>' +
+      '<rect x="36" y="52" width="30" height="10" rx="4" fill="' + p.accent + '"/><rect x="36" y="180" width="30" height="10" rx="4" fill="' + p.accent + '"/>' +
+      '<rect x="320" y="104" width="68" height="6" rx="3" fill="#8A6A4A"/><rect x="328" y="80" width="10" height="24" rx="3" fill="#7FA8F2"/><rect x="344" y="74" width="12" height="30" rx="3" fill="#EBC15E"/><rect x="362" y="84" width="10" height="20" rx="3" fill="#FF6B58"/>' +
+      '<line x1="100" y1="0" x2="100" y2="30" stroke="#888"/><path d="M84 46a16 16 0 0 1 32 0z" fill="' + p.accent + '"/>' +
+      '<rect x="180" y="112" width="76" height="68" rx="16" fill="' + p.leather + '" stroke="#00000033"/><rect x="172" y="170" width="92" height="28" rx="10" fill="' + p.leather + '" stroke="#00000033"/>' +
+      '<rect x="162" y="146" width="14" height="46" rx="6" fill="#222"/><rect x="260" y="146" width="14" height="46" rx="6" fill="#222"/>' +
+      '<rect x="209" y="198" width="18" height="14" fill="#555"/><ellipse cx="218" cy="218" rx="42" ry="9" fill="#2A2A2E"/>' +
+      (shop.type === "both" ? plant(366, 206) : "");
+  }
+  return '<svg viewBox="0 0 400 260" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Illustration of the ' + name + ' shop interior">' +
+         defs + '<rect width="400" height="260" fill="url(#w' + id + ')"/>' + scene + '</svg>';
+}
+function shopPhoto(shop, i) {
+  const box = el("div", "photo");
+  const art = () => { box.innerHTML = shopArt(shop, i); };
+  if (shop.photo) {
+    const img = el("img"); img.alt = shop.name + " shop"; img.loading = "lazy"; img.src = shop.photo;
+    img.onerror = art; box.appendChild(img);
+  } else art();
+  return box;
+}
+
+/* ═══ Availability ═══ */
+function eligibleStaff(service) {
+  return TEAM.filter((p) => p.shop === service.shop && (p.does === service.category || p.does === "both"));
+}
+function isBlocked(key, shopId, who, start, end) {
+  return BLOCKS.some((b) => b.date === key && (b.shop === "all" || b.shop === shopId) && (b.staff === "all" || b.staff === who) &&
+                            start < toMin(b.to) && end > toMin(b.from));
+}
+function availability(date, service, staffChoice) {
+  const hours = SHOP_BY_ID[service.shop].hours[date.getDay()];
+  if (!hours) return [];
+  const key = dateKey(date), open = hours[0], close = hours[1];
+  const people = eligibleStaff(service).filter((p) =>
+    (staffChoice === "any" || p.name === staffChoice) && !p.off.includes(DAY[date.getDay()].toLowerCase()));
+  const now = new Date();
+  const earliest = key === dateKey(now) ? now.getHours() * 60 + now.getMinutes() + LEAD_MINUTES : 0;
+  const out = [];
+  for (let t = open; t + service.minutes <= close; t += SLOT_STEP) {
+    if (t < earliest) continue;
+    const free = people.find((p) => !isBlocked(key, service.shop, p.name, t, t + service.minutes));
+    if (free) out.push({ start: t, staff: free.name });
+  }
+  return out;
+}
+function dayWord(i, d) { return i === 0 ? "Today" : i === 1 ? "Tomorrow" : DAY[d.getDay()] + " " + d.getDate() + " " + MONTH[d.getMonth()]; }
+function openNow(shop) {
+  const now = new Date(), m = now.getHours() * 60 + now.getMinutes(), h = shop.hours[now.getDay()];
+  return !!h && m >= h[0] && m < h[1];
+}
+function hoursText(h) { return h ? fmtTime(h[0]) + " to " + fmtTime(h[1]) : "Closed"; }
+
+/* ═══ Animation helpers ═══ */
+function countTo(node, to, { from = 0, ms = 900, format = (n) => String(Math.round(n)) } = {}) {
+  cancelAnimationFrame(node._raf);
+  if (reduced()) { node.textContent = format(to); return; }
+  const t0 = performance.now();
+  const step = (t) => {
+    const p = Math.min(1, (t - t0) / ms), eased = 1 - Math.pow(1 - p, 3);
+    node.textContent = format(from + (to - from) * eased);
+    if (p < 1) node._raf = requestAnimationFrame(step);
+  };
+  node._raf = requestAnimationFrame(step);
+}
+function burst(x, y) {
+  if (reduced()) return;
+  const colors = ["var(--gold)", "var(--gold-2)", "var(--red)", "var(--blue)", "#ffffff"];
+  for (let i = 0; i < 28; i++) {
+    const piece = el("i", "confetti"), angle = Math.random() * Math.PI * 2, dist = 70 + Math.random() * 120;
+    piece.style.cssText = "left:" + x + "px;top:" + y + "px;--dx:" + (Math.cos(angle) * dist).toFixed(0) + "px;--dy:" + (Math.sin(angle) * dist - 50).toFixed(0) +
+                          "px;--rot:" + (Math.random() * 720 - 360).toFixed(0) + "deg;background:" + colors[i % colors.length];
+    piece.addEventListener("animationend", () => piece.remove());
+    document.body.appendChild(piece);
+  }
+}
+const centerOf = (node) => { const r = node.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+
+/* ═══ Page text and hero ═══ */
+function fillStatic() {
+  document.title = "Fade & Flair";
+  $("lead").textContent = "Compare barbershops and salons around Nairobi, see real prices and hours, then book a chair on WhatsApp.";
+  $("foot").textContent = "Template with made-up sample shops. Pictures are drawings: add a photo path in SHOPS_CSV to replace one. Replace every sample detail in the settings block.";
+}
+function openStatus() {
+  const open = SHOPS.filter(openNow);
+  $("openStatus").textContent = open.length ? open.length + " of " + SHOPS.length + " shops open now" : "All shops are closed right now. Book ahead below.";
+  $("dot").className = "dot" + (open.length ? " open" : "");
+}
+function nextFree() {
+  let best = null;
+  for (const svc of SERVICES) DAYS.forEach((d, i) => {
+    const slot = availability(d, svc, "any")[0];
+    if (slot) { const rank = i * 1440 + slot.start; if (!best || rank < best.rank) best = { rank, i, d, start: slot.start, svc }; }
+  });
+  $("nextFree").textContent = "";
+  if (!best) return;
+  $("nextFree").append("Next free chair: ", Object.assign(el("strong"), { textContent: dayWord(best.i, best.d) + ", " + fmtTime(best.start) + " at " + SHOP_BY_ID[best.svc.shop].name }));
+}
+function renderStats() {
+  [[SHOPS.length, "shops"], [SERVICES.length, "services"], [TEAM.length, "barbers and stylists"]].forEach(([n, label]) => {
+    const box = el("div", "stat"), num = el("b", "", "0");
+    box.append(num, el("span", "", label));
+    $("stats").appendChild(box);
+    countTo(num, n, { ms: 1100 });
+  });
+}
+function renderMarquee() {
+  for (let round = 0; round < 2; round++) SHOPS.forEach((s) => $("track").append(el("span", "", s.name), el("i", "", "✦")));
+}
+function renderPicks() {
+  QUICK_PICKS.filter((q) => shopByName(q.shop) && servicesOf(shopByName(q.shop).id).some((s) => s.name === q.service)).forEach((q) => {
+    const b = el("button", "chip", q.label); b.type = "button";
+    b.onclick = () => choose(shopByName(q.shop).id, q.service);
+    $("picks").appendChild(b);
+  });
+}
+
+/* ═══ Choosing from anywhere on the page ═══ */
+function choose(shopId, serviceName, staffName) {
+  state.shop = shopId; $("shop").value = shopId;
+  fillServices(serviceName);
+  state.staff = staffName || "any";
+  sync(); renderVisit();
+  $("book").scrollIntoView({ behavior: reduced() ? "auto" : "smooth" });
+  const desk = $("desk");
+  desk.classList.remove("flash"); void desk.offsetWidth; desk.classList.add("flash");
+}
+
+/* ═══ Shop directory ═══ */
+let kind = "all";
+function renderKinds() {
+  $("kinds").innerHTML = "";
+  [["all", "All"], ["barbershop", "Barbershops"], ["salon", "Salons"]].forEach(([k, label]) => {
+    const b = el("button", "chip", label); b.type = "button"; b.setAttribute("aria-pressed", String(k === kind));
+    b.onclick = () => { kind = k; renderKinds(); renderShops(); };
+    $("kinds").appendChild(b);
+  });
+}
+function renderShops() {
+  $("shopGrid").innerHTML = "";
+  SHOPS.forEach((shop, idx) => {
+    if (kind !== "all" && shop.type !== kind && shop.type !== "both") return;
+    const card = el("article", "shop"); card.style.setProperty("--i", $("shopGrid").children.length);
+    const photo = shopPhoto(shop, idx);
+    const open = openNow(shop);
+    const state1 = el("span", "pill state" + (open ? " open" : "")); state1.append(el("i"), document.createTextNode(open ? "Open now" : "Closed now"));
+    photo.append(state1, el("span", "pill kind", kindLabel(shop.type)));
+    const body = el("div", "sbody");
+    body.append(el("h3", "", shop.name), el("p", "where", shop.area + " · " + shop.address), el("p", "tagline", shop.tagline));
+    const list = el("ul", "offer"), svcs = servicesOf(shop.id);
+    svcs.slice(0, 4).forEach((s) => { const li = el("li"); li.append(el("span", "", s.name), el("span", "", money(s.price_ksh))); list.appendChild(li); });
+    if (svcs.length > 4) list.appendChild(el("li", "more", "+ " + (svcs.length - 4) + " more services"));
+    const row = el("div", "srow");
+    const prices = el("button", "btn ghost small", "All prices"); prices.type = "button";
+    prices.onclick = () => { svcShop = shop.id; renderFilters(); renderServices(); $("services").scrollIntoView({ behavior: reduced() ? "auto" : "smooth" }); };
+    const book = el("button", "btn small", "Book here"); book.type = "button";
+    book.onclick = () => choose(shop.id);
+    row.append(book, prices);
+    body.append(list, row);
+    card.append(photo, body);
+    $("shopGrid").appendChild(card);
+  });
+}
+
+/* ═══ Services ═══ */
+let svcShop = "all";
+function renderFilters() {
+  $("filters").innerHTML = "";
+  [["all", "All shops"], ...SHOPS.map((s) => [s.id, s.name])].forEach(([id, label]) => {
+    const b = el("button", "chip", label); b.type = "button"; b.setAttribute("aria-pressed", String(id === svcShop));
+    b.onclick = () => { svcShop = id; renderFilters(); renderServices(); };
+    $("filters").appendChild(b);
+  });
+}
+function renderServices() {
+  $("svcList").innerHTML = "";
+  SERVICES.filter((s) => svcShop === "all" || s.shop === svcShop).forEach((s, i) => {
+    const li = el("li", "svc"); li.style.setProperty("--i", i);
+    const left = el("div");
+    left.append(el("span", "cat", s.category + " · " + SHOP_BY_ID[s.shop].name), el("h3", "", s.name));
+    li.append(left);
+    const meta = el("div", "meta");
+    meta.append(el("span", "price", money(s.price_ksh)), el("span", "mins", s.minutes + " min"));
+    li.append(meta);
+    const go = el("button", "btn ghost small go", "Book"); go.type = "button";
+    go.setAttribute("aria-label", "Book " + s.name + " at " + SHOP_BY_ID[s.shop].name);
+    go.onclick = () => choose(s.shop, s.name);
+    li.append(go, el("p", "note", s.note));
+    $("svcList").appendChild(li);
+  });
+}
+
+/* ═══ Team ═══ */
+function renderTeam() {
+  TEAM.forEach((p) => {
+    const card = el("div", "person reveal");
+    const top = el("div", "top");
+    top.appendChild(el("div", "avatar", p.name.slice(0, 1)));
+    const info = el("div");
+    info.append(el("h3", "", p.name), el("p", "", p.role + " · " + SHOP_BY_ID[p.shop].name),
+                el("p", "", p.off.length ? "Off " + p.off.map((d) => d[0].toUpperCase() + d.slice(1)).join(", ") : "Works every open day"));
+    top.appendChild(info);
+    const book = el("button", "btn ghost small", "Book with " + p.name); book.type = "button";
+    book.onclick = () => {
+      const svc = SERVICES.find((s) => s.shop === p.shop && (s.category === p.does || p.does === "both"));
+      if (svc) choose(p.shop, svc.name, p.name);
+    };
+    card.append(top, book);
+    if (finePointer() && !reduced()) {
+      card.addEventListener("pointermove", (e) => {
+        const r = card.getBoundingClientRect(), px = (e.clientX - r.left) / r.width - .5, py = (e.clientY - r.top) / r.height - .5;
+        card.style.transform = "perspective(700px) rotateX(" + (-py * 9).toFixed(2) + "deg) rotateY(" + (px * 9).toFixed(2) + "deg) translateY(-4px)";
+      });
+      card.addEventListener("pointerleave", () => { card.style.transform = ""; });
+    }
+    $("teamGrid").appendChild(card);
+  });
+}
+
+/* ═══ Booking desk ═══ */
+const state = { shop: SHOPS[0].id, staff: "any", date: null, start: null, assigned: null };
+const currentShop = () => SHOP_BY_ID[state.shop];
+const currentService = () => servicesOf(state.shop).find((s) => s.name === $("service").value) || servicesOf(state.shop)[0];
+let shownTotal = 0;
+
+function fillShopSelect() {
+  SHOPS.forEach((s) => { const o = document.createElement("option"); o.value = s.id; o.textContent = s.name + " · " + s.area; $("shop").appendChild(o); });
+  $("shop").value = state.shop;
+}
+function fillServices(preferred) {
+  const sel = $("service"), list = servicesOf(state.shop);
+  sel.innerHTML = "";
+  for (const cat of [...new Set(list.map((s) => s.category))]) {
+    const group = document.createElement("optgroup");
+    group.label = cat === "barbershop" ? "Barbershop" : "Salon";
+    list.filter((s) => s.category === cat).forEach((s) => {
+      const o = document.createElement("option");
+      o.value = s.name; o.textContent = s.name + " · " + s.minutes + " min · " + money(s.price_ksh);
+      group.appendChild(o);
+    });
+    sel.appendChild(group);
+  }
+  sel.value = list.some((s) => s.name === preferred) ? preferred : list[0].name;
+}
+function renderStaff(svc) {
+  $("staff").innerHTML = "";
+  [{ name: "any", label: "Anyone free" }, ...eligibleStaff(svc).map((p) => ({ name: p.name, label: p.name }))].forEach((o) => {
+    const b = el("button", "chip", o.label); b.type = "button";
+    b.setAttribute("aria-pressed", String(state.staff === o.name));
+    b.onclick = () => { state.staff = o.name; sync(); };
+    $("staff").appendChild(b);
+  });
+}
+function renderDays(svc) {
+  $("days").innerHTML = "";
+  let selected = null;
+  DAYS.forEach((d, i) => {
+    const free = availability(d, svc, state.staff).length;
+    const b = el("button", "day"); b.type = "button";
+    b.append(el("span", "d", DAY[d.getDay()]), el("span", "n", String(d.getDate())), el("span", "m", MONTH[d.getMonth()]),
+             el("span", "x", free ? "" : (currentShop().hours[d.getDay()] ? "Full" : "Closed")));
+    b.disabled = !free;
+    const on = dateKey(d) === state.date;
+    b.setAttribute("aria-pressed", String(on));
+    b.setAttribute("aria-label", dayWord(i, d) + (free ? "" : ", unavailable"));
+    b.onclick = () => { state.date = dateKey(d); state.start = null; sync(); };
+    if (on) selected = b;
+    $("days").appendChild(b);
+  });
+  if (selected) $("days").scrollTo({ left: selected.offsetLeft - $("days").clientWidth / 2 + selected.clientWidth / 2, behavior: reduced() ? "auto" : "smooth" });
+}
+function renderSlots(svc) {
+  $("slots").innerHTML = "";
+  if (!state.date) { $("slots").appendChild(el("p", "empty", "Nothing free in the next " + DAYS_AHEAD + " days for this choice. Try another person or message the shop on WhatsApp.")); return; }
+  availability(DAY_BY_KEY[state.date], svc, state.staff).forEach((slot, i) => {
+    const b = el("button", "slot", fmtTime(slot.start)); b.type = "button";
+    b.style.setProperty("--i", i);
+    b.setAttribute("aria-pressed", String(slot.start === state.start));
+    b.onclick = () => {
+      state.start = slot.start; state.assigned = slot.staff;
+      $("slots").querySelectorAll(".slot").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+      renderSummary();
+    };
+    $("slots").appendChild(b);
+  });
+}
+function whenText() {
+  if (!state.date || state.start === null) return "";
+  const i = DAYS.findIndex((d) => dateKey(d) === state.date), d = DAYS[i];
+  return dayWord(i, d) + (i > 1 ? "" : ", " + DAY[d.getDay()] + " " + d.getDate() + " " + MONTH[d.getMonth()]) + " at " + fmtTime(state.start);
+}
+function details() { return { name: $("name").value.trim(), phone: $("phone").value.trim(), notes: $("notes").value.trim() }; }
+function bookingText() {
+  const svc = currentService(), shop = currentShop(), c = details();
+  return ["Hi " + shop.name + ", I'd like to book:",
+    "Service: " + svc.name + " (" + svc.minutes + " min, " + money(svc.price_ksh) + ")",
+    "With: " + (state.assigned || "anyone free"),
+    "When: " + whenText(),
+    "Name: " + c.name,
+    "Phone: " + c.phone,
+    c.notes ? "Notes: " + c.notes : ""].filter(Boolean).join("\n");
+}
+function missing() {
+  const c = details(), out = [];
+  if (state.start === null) out.push("a day and time");
+  if (c.name.length < 2) out.push("your name");
+  if (c.phone.replace(/\D/g, "").length < 9) out.push("your phone number");
+  return out;
+}
+function setStep(i, done) {
+  const n = $("n" + i);
+  if (n.classList.contains("done") === done) return;
+  n.classList.toggle("done", done);
+  n.textContent = done ? "✓" : String(i);
+}
+function renderSummary() {
+  const svc = currentService(), shop = currentShop(), need = missing(), c = details();
+  $("sShop").textContent = shop.name;
+  $("sService").textContent = svc.name;
+  $("sStaff").textContent = state.assigned || (state.staff === "any" ? "Anyone free" : state.staff);
+  $("sWhen").textContent = whenText() || "Pick a day and time";
+  $("sMins").textContent = svc.minutes + " min";
+  if (svc.price_ksh !== shownTotal) { countTo($("sTotal"), svc.price_ksh, { from: shownTotal, ms: 450, format: money }); shownTotal = svc.price_ksh; }
+  const ready = need.length === 0, wa = $("wa");
+  wa.setAttribute("aria-disabled", String(!ready));
+  wa.href = ready ? "https://wa.me/" + shop.whatsapp + "?text=" + encodeURIComponent(bookingText()) : "#book";
+  wa.target = ready ? "_blank" : "_self";
+  wa.classList.toggle("shine", ready);
+  $("stamp").classList.toggle("on", ready);
+  $("meter").style.width = ((3 - need.length) / 3 * 100) + "%";
+  $("todo").textContent = ready ? "All set. Send it when you are ready." : "Still needed: " + need.join(", ") + ".";
+  setStep(1, true); setStep(2, true); setStep(3, true); setStep(4, !!state.date); setStep(5, state.start !== null);
+  setStep(6, c.name.length >= 2 && c.phone.replace(/\D/g, "").length >= 9);
+}
+// Keep every choice valid after any change, then redraw
+function sync() {
+  const svc = currentService();
+  if (state.staff !== "any" && !eligibleStaff(svc).some((p) => p.name === state.staff)) state.staff = "any";
+  const hasSlots = (key) => key && availability(DAY_BY_KEY[key], svc, state.staff).length > 0;
+  if (!hasSlots(state.date)) state.date = (DAYS.map(dateKey).find(hasSlots)) || null;
+  const slots = state.date ? availability(DAY_BY_KEY[state.date], svc, state.staff) : [];
+  const hit = slots.find((s) => s.start === state.start);
+  state.assigned = hit ? hit.staff : null;
+  if (!hit) state.start = null;
+  renderStaff(svc); renderDays(svc); renderSlots(svc); renderSummary();
+}
+function shakeSummary() { const box = $("summary"); box.classList.remove("shake"); void box.offsetWidth; box.classList.add("shake"); }
+
+$("shop").onchange = () => { state.shop = $("shop").value; fillServices(); state.staff = "any"; sync(); renderVisit(); };
+$("service").onchange = () => { state.staff = "any"; sync(); };
+["name", "phone", "notes"].forEach((id) => $(id).addEventListener("input", renderSummary));
+$("bookForm").addEventListener("submit", (e) => e.preventDefault());
+$("wa").addEventListener("click", (e) => {
+  const need = missing();
+  if (need.length) { e.preventDefault(); $("msg").textContent = "Add " + need.join(", ") + " to send your booking."; shakeSummary(); return; }
+  const [x, y] = centerOf($("wa")); burst(x, y);
+  $("msg").textContent = "If WhatsApp did not open, use Copy booking details and send it to " + currentShop().phone + ".";
+});
+$("copy").onclick = async () => {
+  const need = missing();
+  if (need.length) { $("msg").textContent = "Add " + need.join(", ") + " first."; shakeSummary(); return; }
+  const text = bookingText();
+  try {
+    await navigator.clipboard.writeText(text);
+    $("msg").textContent = "Copied. Paste it into WhatsApp to " + currentShop().phone + ".";
+    $("fallback").classList.remove("on");
+    const [x, y] = centerOf($("copy")); burst(x, y);
+  } catch (e) {
+    const box = $("fallback"); box.value = text; box.classList.add("on"); box.select();
+    $("msg").textContent = "Select the text below, copy it and send it to " + currentShop().phone + ".";
+  }
+};
+
+/* ═══ Visit (follows the shop chosen in the booking form) ═══ */
+function renderVisit() {
+  const shop = currentShop(), today = new Date().getDay();
+  $("h-visit").textContent = "Visit " + shop.name;
+  $("hoursTable").innerHTML = "";
+  [1, 2, 3, 4, 5, 6, 0].forEach((d) => {
+    const tr = el("tr", d === today ? "today" : "");
+    tr.append(el("td", "", DAY_LONG[d]), el("td", "", hoursText(shop.hours[d])));
+    $("hoursTable").appendChild(tr);
+  });
+  const box = $("contact"); box.innerHTML = "";
+  const row = (label, node) => { const p = el("p"); p.append(el("span", "lbl", label), node); box.appendChild(p); };
+  row("Address", document.createTextNode(shop.address + ", " + shop.area));
+  const map = el("a", "", "Open in Google Maps");
+  map.href = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(shop.name + " " + shop.address + " Nairobi");
+  map.target = "_blank"; map.rel = "noopener";
+  row("Directions", map);
+  row("Phone and WhatsApp", document.createTextNode(shop.phone));
+}
+
+/* ═══ Assistant ═══ */
+let AI_ONLINE = false;
+const chat = { history: [], pending: null, busy: false, greeted: false };
+
+function directoryText() {
+  return SHOPS.map((s) => {
+    const svc = servicesOf(s.id).map((x) => x.name + " " + x.minutes + " min KSh " + x.price_ksh + " (" + x.category + ")").join("; ");
+    const team = TEAM.filter((p) => p.shop === s.id).map((p) => p.name + " (" + p.role + (p.off.length ? ", off " + p.off.join("/") : "") + ")").join("; ");
+    return "- " + s.name + " (" + kindLabel(s.type) + ") in " + s.area + ", " + s.address + ". Phone/WhatsApp " + s.phone + ". Hours: Mon-Fri " +
+      hoursText(s.hours[1]) + ", Sat " + hoursText(s.hours[6]) + ", Sun " + hoursText(s.hours[0]) + ". Services: " + svc + ". Team: " + team + ".";
+  }).join("\n");
+}
+function systemPrompt() {
+  return "You are the friendly help assistant on a Nairobi directory of barbershops and salons (a template with made-up sample shops).\n" +
+    "You help customers choose a shop and service, understand prices and hours, plan a booking, and sort out problems.\n\n" +
+    "FACTS YOU MAY USE (nothing else):\n" + directoryText() + "\n\n" +
+    "POLICIES:\n- Cancelling: " + POLICIES.cancel + "\n- Being late: " + POLICIES.late + "\n- Payment: " + POLICIES.payment + "\n- Unhappy with a service: " + POLICIES.unhappy + "\n- Deposits: " + POLICIES.deposit + "\n\n" +
+    "HOW TO BEHAVE:\n" +
+    "- Be warm, calm and brief: 2 to 5 short sentences, plain words, no markdown, no lists unless asked.\n" +
+    "- Use only the facts above. Never invent prices, times, shops, staff or availability. If you do not know, say so and suggest messaging the shop on WhatsApp.\n" +
+    "- You cannot see live availability or confirm a booking. Tell the customer to pick a time in the booking form on this page; the shop confirms on WhatsApp.\n" +
+    "- If the customer has a problem (bad cut or style, late or missing stylist, wrong price, cancelling, rude service, lost item, allergic reaction): first acknowledge it in one short sentence, ask at most ONE question if you need it (which shop, what happened), explain the relevant policy and the next step, and offer to send the details to the shop on WhatsApp.\n" +
+    "- For allergic reactions, burns or injuries, tell them to get medical care first.\n" +
+    "- Add ONE action tag at the very end of a reply only when it helps: [[book|Shop Name|Service Name]] offers a booking button, [[wa|Shop Name]] offers a WhatsApp message to that shop. Use the names exactly as listed above.\n" +
+    "- Stay on salons, barbershops and this page. Politely steer back if asked about anything else.";
+}
+
+function scrollLog() { const l = $("log"); l.scrollTop = l.scrollHeight; }
+function bubble(role, text) {
+  const wrap = el("div", "bub " + role), body = el("div", "txt", text || "");
+  wrap.appendChild(body); $("log").appendChild(wrap); scrollLog();
+  return { wrap, body };
+}
+function typingDots(b) { b.body.className = "txt typing"; b.body.textContent = ""; b.body.append(el("i"), el("i"), el("i")); }
+function setChips(list) {
+  $("chatChips").innerHTML = "";
+  list.forEach((label) => { const c = el("button", "chip", label); c.type = "button"; c.onclick = () => send(label); $("chatChips").appendChild(c); });
+}
+function userProblemText() {
+  return chat.history.filter((m) => m.role === "user").slice(-2).map((m) => m.content).join(" ");
+}
+function renderActions(b, actions) {
+  if (!actions.length) return;
+  const row = el("div", "acts");
+  actions.forEach((a) => {
+    if (a.type === "book") {
+      const btn = el("button", "btn small", "Book " + a.service + " at " + a.shop.name); btn.type = "button";
+      btn.onclick = () => { closeChat(); choose(a.shop.id, a.service); };
+      row.appendChild(btn);
+    } else if (a.type === "wa") {
+      const link = el("a", "btn small", "Message " + a.shop.name + " on WhatsApp");
+      link.href = "https://wa.me/" + a.shop.whatsapp + "?text=" + encodeURIComponent("Hi " + a.shop.name + ", " + (a.text || userProblemText()) + " (sent from your booking page)");
+      link.target = "_blank"; link.rel = "noopener";
+      row.appendChild(link);
+    }
+  });
+  b.wrap.appendChild(row);
+}
+const stripTags = (t) => t.replace(/\[\[[^\]]*\]\]/g, "").replace(/\[\[[^\]]*$/, "").trim();
+function parseTags(text) {
+  const actions = [], re = /\[\[(book|wa)\|([^\]|]+)(?:\|([^\]]+))?\]\]/g;
+  let m;
+  while ((m = re.exec(text))) {
+    const shop = shopByName(m[2]);
+    if (!shop) continue;
+    if (m[1] === "wa") actions.push({ type: "wa", shop });
+    else { const svc = servicesOf(shop.id).find((s) => s.name.toLowerCase() === String(m[3] || "").trim().toLowerCase()); if (svc) actions.push({ type: "book", shop, service: svc.name }); }
+  }
+  return { text: stripTags(text), actions: actions.slice(0, 1) };
+}
+
+/* Helper mode: answers common questions from the data when no AI is connected */
+const STOP_WORDS = new Set(["the", "and", "for", "how", "much", "does", "what", "whats", "cost", "price", "prices", "with", "can", "get", "want", "need", "looking", "are", "you", "your", "have", "any", "some", "near", "shop", "shops", "please", "hello", "there", "this", "that", "about", "tell", "show", "which", "best", "cheap", "cheapest"]);
+const SYNONYMS = { nails: "manicure acrylic pedicure", nail: "manicure acrylic pedicure", fade: "fade", shave: "shave", kids: "kids", kid: "kids", child: "kids", son: "kids", boy: "kids",
+  makeup: "makeup", bride: "makeup", bridal: "makeup", wedding: "makeup", locs: "locs", weave: "weave", braids: "braids", braid: "braids", beard: "beard", facial: "facial", skin: "facial",
+  dye: "dye colour", colour: "dye colour", color: "dye colour", relax: "silk", straighten: "silk", scalp: "scalp", cut: "cut", haircut: "cut", pedicure: "pedicure", manicure: "manicure" };
+const SERVICE_WORDS = new Set(SERVICES.flatMap((s) => s.name.toLowerCase().split(/[^a-z]+/)).filter(Boolean));
+function findShopIn(t) {
+  const norm = (s) => s.toLowerCase().replace(/[^a-z0-9 ]/g, "");
+  const tn = norm(t);
+  return SHOPS.find((s) => tn.includes(norm(s.name))) ||
+         SHOPS.find((s) => { const first = norm(s.name).split(" ")[0]; return first.length >= 4 && !SERVICE_WORDS.has(first) && new RegExp("\\b" + first + "\\b").test(tn); }) ||
+         SHOPS.find((s) => new RegExp("\\b" + norm(s.area) + "\\b").test(tn));
+}
+function searchServices(t) {
+  const words = t.toLowerCase().split(/[^a-z]+/).filter((w) => w.length >= 3 && !STOP_WORDS.has(w));
+  const keys = [...new Set(words.flatMap((w) => (SYNONYMS[w] || "").split(" ").filter(Boolean)))];
+  if (!keys.length) return [];
+  return SERVICES.filter((s) => keys.some((k) => (s.name + " " + s.note).toLowerCase().includes(k))).sort((a, b) => a.price_ksh - b.price_ksh);
+}
+const SHOP_NAMES = () => SHOPS.map((s) => s.name);
+
+function localReply(q) {
+  const t = q.toLowerCase(), has = (re) => re.test(t), shop = findShopIn(t);
+  const wa = (s, text) => ({ type: "wa", shop: s, text });
+
+  // A shop name answering "which shop?" after a problem
+  if (chat.pending && shop) {
+    const msg = chat.pending; chat.pending = null;
+    return { text: "Thanks. Here is " + shop.name + " (" + shop.phone + "). I will pre-fill the message with what you told me so you only have to press send. They usually sort these out quickest when you contact them directly.", actions: [wa(shop, msg)], chips: [] };
+  }
+  if (has(/\b(hi|hello|hey|habari|sasa|good (morning|afternoon|evening))\b/) && t.split(/\s+/).length <= 4)
+    return { text: "Hi! I can help you find a shop, check prices and hours, or sort out a problem with a booking. What do you need?", actions: [], chips: ["Who is open now?", "How much is a fade?", "I have a problem"] };
+
+  if (has(/allerg|rash|burn|bleed|injur|irritat/))
+    return { text: "I am sorry that happened. Please get medical care first if you have a reaction, a burn or an injury. Once you are looked after, tell me which shop it was and I will help you reach them.", actions: [], chips: SHOP_NAMES().slice(0, 4), setPending: q };
+  if (has(/cancel|reschedul|postpone|change (my )?(booking|appointment|time)|move my/)) {
+    const reply = { text: POLICIES.cancel, actions: [], chips: [] };
+    if (shop) reply.actions = [wa(shop, "I need to cancel or move my booking.")]; else { reply.text += " Which shop is your booking with?"; reply.chips = SHOP_NAMES().slice(0, 5); reply.setPending = "I need to cancel or move my booking."; }
+    return reply;
+  }
+  if (has(/\b(bad|wrong|messed|ruin|uneven|rude|refund|complain|unhappy|disappoint|damag|overcharg|scam|no.?show|never showed|waiting|lost|problem|issue|not happy|didn.?t like|hate)\w*/)) {
+    const reply = { text: "I am sorry you had that experience. " + POLICIES.unhappy, actions: [], chips: [] };
+    if (shop) { reply.text += " I can pre-fill a WhatsApp message to " + shop.name + " with what you told me."; reply.actions = [wa(shop, q)]; }
+    else { reply.text += " Which shop was it, and what happened?"; reply.chips = SHOP_NAMES().slice(0, 5); reply.setPending = q; }
+    return reply;
+  }
+  if (has(/\blate\b|running behind|delayed/)) return { text: POLICIES.late + " If you are running behind, message the shop on WhatsApp so they can plan.", actions: shop ? [wa(shop, "I am running late for my booking.")] : [], chips: [] };
+  if (has(/deposit/)) return { text: POLICIES.deposit, actions: [], chips: [] };
+  if (has(/\bpay|mpesa|m-pesa|cash|card\b/)) return { text: POLICIES.payment, actions: [], chips: [] };
+
+  if (has(/\b(open|close|closing|hours|opening|when)\b/)) {
+    if (shop) return { text: shop.name + " hours: Mon to Fri " + hoursText(shop.hours[1]) + ". Sat " + hoursText(shop.hours[6]) + ". Sun " + hoursText(shop.hours[0]) + ".", actions: [{ type: "book", shop, service: servicesOf(shop.id)[0].name }], chips: [] };
+    const open = SHOPS.filter(openNow);
+    return { text: open.length ? "Open right now: " + open.map((s) => s.name + " (until " + fmtTime(s.hours[new Date().getDay()][1]) + ")").join(", ") + "." : "Every shop is closed right now. Tell me which one you want and I will give you its hours.", actions: [], chips: [] };
+  }
+  if (has(/\b(where|address|location|directions|find you|how do i get)\b/) || (shop && has(/\b(near|around)\b/))) {
+    if (shop) return { text: shop.name + " is at " + shop.address + ", " + shop.area + ". Phone: " + shop.phone + ".", actions: [], chips: [] };
+    return { text: "Our shops are in: " + SHOPS.map((s) => s.name + " (" + s.area + ")").join(", ") + ". Which area suits you?", actions: [], chips: [] };
+  }
+
+  const found = searchServices(t);
+  if (found.length) {
+    const scoped = shop ? found.filter((s) => s.shop === shop.id) : found, list = (scoped.length ? scoped : found).slice(0, 5);
+    const lines = list.map((s) => s.name + ": " + money(s.price_ksh) + ", " + s.minutes + " min at " + SHOP_BY_ID[s.shop].name + " (" + SHOP_BY_ID[s.shop].area + ")");
+    return { text: "Here is what I found, cheapest first:\n" + lines.join("\n"), actions: [{ type: "book", shop: SHOP_BY_ID[list[0].shop], service: list[0].name }], chips: [] };
+  }
+  if (shop) {
+    const svc = servicesOf(shop.id);
+    return { text: shop.name + " in " + shop.area + ": " + shop.tagline + ". It offers " + svc.slice(0, 5).map((s) => s.name + " " + money(s.price_ksh)).join(", ") + (svc.length > 5 ? " and more" : "") + ".", actions: [{ type: "book", shop, service: svc[0].name }], chips: [] };
+  }
+  return { text: "I can help with prices, opening hours, where a shop is, bookings, and problems like a cut that went wrong or a booking you need to cancel. What would you like to know?", actions: [], chips: ["Who is open now?", "How much is a fade?", "Braids prices", "I have a problem"] };
+}
+
+async function send(text) {
+  text = String(text || "").trim();
+  if (!text || chat.busy) return;
+  chat.busy = true; $("sendBtn").setAttribute("aria-disabled", "true");
+  $("chatInput").value = ""; setChips([]);
+  bubble("me", text); chat.history.push({ role: "user", content: text });
+  const b = bubble("bot"); typingDots(b);
+  let reply = null;
+  if (AI_ONLINE) {
+    try {
+      const raw = await AI.chat(chat.history.slice(-12), {
+        system: systemPrompt(),
+        onToken: (t) => { b.body.className = "txt"; b.body.textContent = stripTags(t); scrollLog(); },
+      });
+      const parsed = parseTags(raw);
+      reply = { text: parsed.text || "Sorry, I did not get a reply. Please try again.", actions: parsed.actions, chips: [] };
+    } catch (error) {
+      AI_ONLINE = false; updateMode();
+      reply = localReply(text);
+      reply.text = "I lost the connection to the AI (" + AI.explain(error) + ") so I am using helper mode.\n\n" + reply.text;
+    }
+  } else {
+    await sleep(reduced() ? 0 : 450);
+    reply = localReply(text);
+  }
+  if (reply.setPending) chat.pending = reply.setPending;
+  b.body.className = "txt"; b.body.textContent = reply.text;
+  renderActions(b, reply.actions || []);
+  setChips(reply.chips || []);
+  chat.history.push({ role: "assistant", content: reply.text });
+  scrollLog();
+  chat.busy = false; $("sendBtn").setAttribute("aria-disabled", "false");
+}
+
+function updateMode() {
+  $("mode").className = "mode" + (AI_ONLINE ? " on" : "");
+  $("modeText").textContent = AI_ONLINE ? "AI online" : "Helper mode";
+}
+function openChat() {
+  $("panel").hidden = false; $("fab").hidden = true; $("fab").setAttribute("aria-expanded", "true");
+  if (!chat.greeted) {
+    chat.greeted = true;
+    const b = bubble("bot", "Hi! I am the help desk for these shops. Ask me about prices, hours or a booking. If something went wrong with a visit or you need to cancel, tell me and I will help you sort it out.");
+    chat.history.push({ role: "assistant", content: b.body.textContent });
+    setChips(["Who is open now?", "How much is a fade?", "I have a problem", "Cancel my booking", "Braids prices"]);
+  }
+  setTimeout(() => $("chatInput").focus(), 50);
+}
+function closeChat() { $("panel").hidden = true; $("fab").hidden = false; $("fab").setAttribute("aria-expanded", "false"); $("fab").focus({ preventScroll: true }); }
+$("fab").onclick = openChat;
+$("closeChat").onclick = closeChat;
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("panel").hidden) closeChat(); });
+$("chatForm").addEventListener("submit", (e) => { e.preventDefault(); send($("chatInput").value); });
+
+try { $("tunnel").value = localStorage.getItem("cc_tunnel") || ""; } catch (e) {}
+$("connectBtn").onclick = async () => {
+  const status = $("connStatus");
+  status.textContent = "Connecting…";
+  try {
+    const models = await AI.connect($("tunnel").value);
+    try { localStorage.setItem("cc_tunnel", $("tunnel").value.trim()); } catch (e) {}
+    AI_ONLINE = true; updateMode();
+    status.textContent = "Connected. Models on the server: " + (models.join(", ") || "none listed") + ".";
+    $("conn").open = false;
+    const b = bubble("bot", "I am connected to the AI now, so you can ask me anything in your own words.");
+    chat.history.push({ role: "assistant", content: b.body.textContent });
+  } catch (error) {
+    AI_ONLINE = false; updateMode();
+    status.textContent = AI.explain(error) + " Helper mode is still on.";
+  }
+};
+
+/* ═══ Page behaviour: scroll bar, active menu link, reveal on scroll, theme, pointer effects ═══ */
+let ticking = false;
+function onScroll() {
+  if (ticking) return;
+  ticking = true;
+  requestAnimationFrame(() => {
+    ticking = false;
+    const y = window.scrollY, max = document.documentElement.scrollHeight - window.innerHeight;
+    $("progress").style.transform = "scaleX(" + (max > 0 ? Math.min(1, y / max) : 0).toFixed(4) + ")";
+    $("hdr").classList.toggle("scrolled", y > 8);
+    let current = "";
+    ["shops", "services", "team", "book", "visit"].forEach((id) => { if ($(id).getBoundingClientRect().top < 160) current = id; });
+    document.querySelectorAll("nav a").forEach((a) => {
+      if (a.getAttribute("href") === "#" + current) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current");
+    });
+  });
+}
+window.addEventListener("scroll", onScroll, { passive: true });
+window.addEventListener("resize", onScroll);
+
+function setupReveal() {
+  const items = document.querySelectorAll(".reveal");
+  if (!("IntersectionObserver" in window) || reduced()) { items.forEach((n) => n.classList.add("in")); return; }
+  const seen = new IntersectionObserver((entries) => {
+    entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); seen.unobserve(e.target); } });
+  }, { threshold: 0.12 });
+  items.forEach((n, i) => { n.style.transitionDelay = Math.min(i % 5, 4) * 60 + "ms"; seen.observe(n); });
+}
+function setupTheme() {
+  const root = document.documentElement;
+  try { const saved = localStorage.getItem("cc_theme"); if (saved === "light" || saved === "dark") root.dataset.theme = saved; } catch (e) {}
+  $("themeBtn").onclick = () => {
+    const dark = root.dataset.theme ? root.dataset.theme === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+    root.dataset.theme = dark ? "light" : "dark";
+    try { localStorage.setItem("cc_theme", root.dataset.theme); } catch (e) {}
+  };
+}
+function setupPointerEffects() {
+  $("svcList").addEventListener("pointermove", (e) => {
+    const row = e.target.closest(".svc");
+    if (!row) return;
+    const r = row.getBoundingClientRect();
+    row.style.setProperty("--mx", (e.clientX - r.left) + "px");
+    row.style.setProperty("--my", (e.clientY - r.top) + "px");
+  });
+  if (!finePointer() || reduced()) return;
+  document.querySelectorAll(".magnetic").forEach((node) => {
+    node.addEventListener("pointermove", (e) => {
+      const r = node.getBoundingClientRect();
+      node.style.transform = "translate(" + ((e.clientX - r.left - r.width / 2) * .22).toFixed(1) + "px," + ((e.clientY - r.top - r.height / 2) * .3).toFixed(1) + "px)";
+    });
+    node.addEventListener("pointerleave", () => { node.style.transform = ""; });
+  });
+}
+
+fillStatic(); openStatus(); nextFree();
+renderPicks(); renderStats(); renderMarquee();
+renderKinds(); renderShops(); renderFilters(); renderServices(); renderTeam();
+fillShopSelect(); fillServices(); renderVisit(); sync(); updateMode();
+setupTheme(); setupReveal(); setupPointerEffects(); onScroll();
+</script>
+
+<script>
+/* Makes the app installable and lets it open offline. Needs https (or localhost); it quietly does nothing anywhere else. */
+if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("./sw.js").catch(function () {});
+  });
+}
+</script>
+
+</body></html>
