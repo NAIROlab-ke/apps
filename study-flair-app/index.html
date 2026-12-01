@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Study Flair – Notes, Cards, Quizzes & Exams</title>
+<meta name="theme-color" content="#0B121A">
+<meta name="description" content="Turn your curriculum into notes, flashcards, practice questions and timed mock exams. Opens offline, with an AI you run yourself on Colab.">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Study Flair">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#F2F5F8;--surface:#FFFFFF;--ink:#10202C;--muted:#566877;--line:#D3DCE4;--gold:#DDAA45;--gold-ink:#1B1405;--accent:#C8372D;--blue:#2358A8;--ok:#1B7F4B;
+--fd:"Bricolage Grotesque","Segoe UI",Arial,sans-serif;--fb:"DM Sans","Segoe UI",Arial,sans-serif;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0B121A;--surface:#131F2D;--ink:#EDF2F7;--muted:#9DADBD;--line:#293E52;--gold:#EBC15E;--accent:#FF6B58;--blue:#7FA8F2;--ok:#5DD39A;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0B121A;--surface:#131F2D;--ink:#EDF2F7;--muted:#9DADBD;--line:#293E52;--gold:#EBC15E;--accent:#FF6B58;--blue:#7FA8F2;--ok:#5DD39A;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--fb)}
+h1,h2,h3{font-family:var(--fd);margin:0;line-height:1.15}
+.app{display:grid;grid-template-columns:230px 1fr;min-height:100vh}
+aside{background:var(--surface);border-right:1px solid var(--line);padding:18px 12px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:6px}
+.logo{font:800 25px var(--fd);padding:0 8px 4px}.logo em{color:var(--accent);font-style:normal}
+.cs{font-size:12px;color:var(--muted);padding:0 8px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nb{display:flex;align-items:center;gap:10px;background:none;border:0;color:var(--muted);padding:10px 12px;border-radius:12px;font:700 15px var(--fb);cursor:pointer;text-align:left;transition:.15s}
+.nb:hover{background:var(--bg);color:var(--ink);transform:translateX(3px)}.nb.on{background:var(--gold);color:var(--gold-ink)}
+.nb i{font-style:normal;font-size:18px;width:22px;text-align:center}
+main{padding:64px 22px 40px;max-width:900px;width:100%}
+.pg{animation:in .3s ease}@keyframes in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:20px;margin-bottom:16px}
+label{display:block;font-size:13px;color:var(--muted);font-weight:700;margin:0 0 5px}
+textarea,select,input[type=text]{width:100%;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:11px;font:inherit;transition:.15s}
+textarea:focus,input:focus,select:focus{outline:0;border-color:var(--gold);box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 25%,transparent)}
+textarea{min-height:120px;resize:vertical}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>.g{flex:1;min-width:140px}
+.btn{background:var(--accent);color:#fff;border:0;border-radius:11px;padding:11px 18px;font:700 15px var(--fb);cursor:pointer;transition:.15s}
+.btn:hover{transform:translateY(-2px);filter:brightness(1.08)}.btn:active{transform:scale(.97)}
+.btn.gold{background:var(--gold);color:var(--gold-ink)}.btn.ghost{background:none;color:var(--ink);border:1px solid var(--line)}.btn.ok{background:var(--ok);color:#fff}
+.btn:disabled{opacity:.5;cursor:wait}
+.drop{border:2px dashed var(--line);border-radius:14px;padding:18px;text-align:center;color:var(--muted);cursor:pointer;margin:12px 0;transition:.2s}
+.drop:hover,.drop.hot{border-color:var(--gold);color:var(--gold);transform:scale(1.01)}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap}.thumbs div{position:relative}.thumbs img{height:64px;border-radius:8px;border:1px solid var(--line)}
+.thumbs b{position:absolute;top:-6px;right:-6px;background:var(--accent);color:#fff;border-radius:50%;width:20px;height:20px;text-align:center;font-size:13px;line-height:20px;cursor:pointer}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.sub{cursor:pointer;margin:0;transition:.2s;position:relative}.sub:hover{transform:translateY(-4px);border-color:var(--gold)}.sub.on{border-color:var(--gold)}
+.sub h3{margin:6px 0}.del{position:absolute;top:10px;right:12px;background:none;border:0;color:var(--muted);cursor:pointer;font-size:16px}
+.chip{display:inline-block;background:var(--gold);color:var(--gold-ink);border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;margin:2px 3px 2px 0}
+.chip.s{background:var(--bg);color:var(--muted);border:1px solid var(--line)}
+.sec{border-left:4px solid var(--gold);padding-left:14px;margin:0 0 14px;cursor:pointer}
+.sec li{margin:4px 0}.sec .more{display:none}.sec.open .more{display:block;animation:in .25s}
+.sec h3:after{content:" ▾";color:var(--gold);font-size:14px}.sec.open h3:after{content:" ▴"}
+.ex{background:var(--bg);border-radius:10px;padding:10px 12px;margin-top:8px;font-size:15px}.ex b{color:var(--gold)}
+.bar{height:8px;background:var(--bg);border-radius:9px;overflow:hidden;margin:10px 0 16px;border:1px solid var(--line)}.bar i{display:block;height:100%;background:var(--gold);transition:width .4s}
+.opt{display:block;width:100%;text-align:left;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:8px 0;font:inherit;cursor:pointer;transition:.15s}
+.opt:hover:not(:disabled){border-color:var(--gold);transform:translateX(4px)}
+.opt.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 20%,var(--bg))}.opt.wrong{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 20%,var(--bg));animation:sh .3s}
+@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.why{font-size:15px;color:var(--muted);margin:8px 0}
+.flip{perspective:1000px;height:260px;margin:14px 0;cursor:pointer}
+.in{position:relative;height:100%;transition:transform .55s;transform-style:preserve-3d}.flip.on .in{transform:rotateY(180deg)}
+.fc{position:absolute;inset:0;backface-visibility:hidden;border-radius:20px;border:2px solid var(--gold);background:var(--surface);display:flex;align-items:center;justify-content:center;text-align:center;padding:26px;font:600 21px var(--fd)}
+.fc.b{transform:rotateY(180deg);background:var(--gold);color:var(--gold-ink);font:500 18px var(--fb)}
+.hint{color:var(--muted);font-size:13px;text-align:center}
+.ring{display:block;margin:6px auto}.ring text{font:800 26px var(--fd);fill:var(--gold)}
+.m{padding:10px 14px;border-radius:14px;max-width:88%;white-space:pre-wrap;animation:in .25s}
+.m.u{align-self:flex-end;background:var(--accent);color:#fff}.m.a{align-self:flex-start;background:var(--bg);border:1px solid var(--line)}
+#chat{min-height:240px;max-height:52vh;overflow-y:auto;display:flex;flex-direction:column;gap:10px;margin-bottom:12px}
+.empty{color:var(--muted);text-align:center;padding:30px 0}.err{color:var(--accent);font-size:14px;margin-top:10px}
+.timer{font:800 24px var(--fd);color:var(--accent)}.fb{background:var(--bg);border-left:4px solid var(--blue);border-radius:10px;padding:10px 12px;margin-top:8px;font-size:15px}
+.dots span{display:inline-block;animation:bl 1s infinite}.dots span:nth-child(2){animation-delay:.2s}.dots span:nth-child(3){animation-delay:.4s}@keyframes bl{50%{opacity:.2}}
+#tb{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));right:12px;z-index:30;width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--surface);font-size:20px;cursor:pointer;transition:.2s}#tb:hover{transform:rotate(20deg) scale(1.1)}
+#tp{position:fixed;top:calc(60px + env(safe-area-inset-top,0px));right:12px;z-index:30;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px;width:240px;box-shadow:0 10px 30px #0006;animation:in .2s}#tp[hidden]{display:none}
+.sw{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.swb{width:34px;height:34px;border-radius:50%;border:2px solid var(--line);background:linear-gradient(135deg,var(--c) 50%,var(--c2) 50%);cursor:pointer;transition:.15s}.swb.on{border-color:var(--ink);transform:scale(1.14)}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}.seg button{flex:1;background:none;border:0;color:var(--muted);padding:7px;font:700 13px var(--fb);cursor:pointer}.seg button.on{background:var(--gold);color:var(--gold-ink)}
+.code{margin-top:8px}.code pre{background:#0B121A;color:#EDF2F7;border-radius:10px;padding:12px;overflow-x:auto;margin:0 0 8px;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre}
+.q{margin-bottom:16px}.sq{border-left:4px solid var(--gold);padding-left:14px;margin:0 0 20px}
+.opt.sel{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 18%,var(--bg))}
+#ob{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));right:62px;z-index:30;width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--surface);font-size:20px;cursor:pointer;transition:.2s}#ob:hover{transform:scale(1.1)}#ob.live{border-color:var(--ok);box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 30%,transparent)}
+#op{position:fixed;top:calc(60px + env(safe-area-inset-top,0px));right:12px;z-index:31;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px;width:320px;max-width:calc(100vw - 24px);max-height:calc(100vh - 80px);overflow:auto;box-shadow:0 10px 30px #0006;animation:in .2s}#op[hidden]{display:none}
+#op .tg{display:flex;gap:8px;align-items:center;margin:0;color:var(--ink);font-size:14px}#op .tg input{width:auto}
+#op details{margin-top:10px;font-size:13px;color:var(--muted)}#op summary{cursor:pointer;font-weight:700}#op ol{padding-left:18px;margin:6px 0}#op .btn{padding:8px 12px;font-size:13px}
+@media(max-width:800px){.app{display:block}main{padding:64px 14px 100px}
+ aside{position:fixed;top:auto;bottom:0;left:0;right:0;height:auto;z-index:20;flex-direction:row;padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);border-right:0;gap:0}
+ aside .logo,aside .cs,aside .th{display:none}.nb{flex:1;flex-direction:column;gap:0;padding:6px 2px;font-size:10px;text-align:center}.nb i{font-size:20px}.nb:hover{transform:none}}
+</style></head><body><div class="app"><aside id="side"></aside><main id="main"></main></div>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const KEY="sf1";let subs=[];try{subs=JSON.parse(localStorage.getItem(KEY)||"[]")}catch(e){}
+const blank=()=>({id:Date.now()+"",name:"",grade:"9",text:"",ctx:"",notes:null,cards:null,known:[],quiz:null,exam:null,best:{quiz:null,exam:null},chat:[]});
+let cur=blank(),sample=null,canImg=false;
+const S={tab:"lib",imgs:[],busy:false,err:"",qi:0,qa:{},qs:0,fi:0,flipped:false,ea:{},left:0,timer:null,memo:false,marks:null,open:{}};
+function persist(){if(!cur.text&&!cur.notes&&!cur.name)return;if(!subs.find(s=>s.id===cur.id))subs.unshift(cur);try{localStorage.setItem(KEY,JSON.stringify(subs))}catch(e){}}
+/* OLLAMA BACKEND (Colab tunnel) */
+let ol={on:false,url:"",model:"qwen3:8b"};try{ol={...ol,...JSON.parse(localStorage.getItem("sfol"))}}catch(e){}
+const olSave=()=>{try{localStorage.setItem("sfol",JSON.stringify(ol))}catch(e){}};
+const olUrl=()=>{let u=String(ol.url||"").trim().replace(/\/+$/,"");if(u&&!/^https?:\/\//i.test(u))u="https://"+u;return u};
+const olModel=()=>String(ol.model||"").trim()||"qwen3:8b";
+const olOn=()=>!!(ol.on&&olUrl());
+async function olRaw(path,body){let r;
+ try{r=await fetch(olUrl()+path,body?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}:{})}
+ catch(e){throw new Error("Can’t reach your Ollama tunnel. Check the link, and that the Colab cell is still running. Shared page links can block outside servers, so use the installed app or the downloaded copy.")}
+ if(!r.ok){let t="";try{t=(await r.json()).error||""}catch(_){}if(r.status===403)throw new Error("The server refused the request (403). Check the Colab cell’s OLLAMA_ORIGINS and host-header settings.");if(/not found/i.test(t))throw new Error("The server doesn’t have that model. Pull it in Colab first. ("+t+")");throw new Error("Ollama error "+r.status+(t?": "+t:""))}
+ return r}
+async function olChat(messages,json){
+ const r=await olRaw("/api/chat",{model:olModel(),messages,stream:true,think:false,...(json?{format:"json"}:{}),options:{num_ctx:16384,num_predict:6000,temperature:.6}});
+ const rd=r.body.getReader(),dc=new TextDecoder();let buf="",out="";
+ const eat=l=>{if(!l.trim())return;let j;try{j=JSON.parse(l)}catch(e){return}if(j.error)throw new Error("Ollama: "+j.error);out+=j.message?.content||""};
+ for(;;){const{done,value}=await rd.read();if(done)break;buf+=dc.decode(value,{stream:true});const ls=buf.split("\n");buf=ls.pop();ls.forEach(eat)}
+ eat(buf);return out.replace(/<think>[\s\S]*?(<\/think>|$)/g,"").trim()}
+const jparse=t=>{try{return JSON.parse(t)}catch(e){const a=t.indexOf("{"),b=t.lastIndexOf("}");if(a>=0&&b>a){try{return JSON.parse(t.slice(a,b+1))}catch(_){}}throw new Error("The model’s reply wasn’t valid JSON. Try again, or use a larger model.")}};
+const b64=b=>new Promise((res,rej)=>{const f=new FileReader();f.onload=()=>res(String(f.result).split(",")[1]);f.onerror=rej;f.readAsDataURL(b)});
+async function aiJson(p,imgs){
+ const hasI=imgs&&imgs.length&&imgs[0] instanceof Blob;
+ if(olOn()){const m={role:"user",content:p+"\n\nReply with a single valid JSON object only, no markdown."};if(hasI)m.images=await Promise.all(imgs.map(b64));return jparse(await olChat([m],true))}
+ if(!sample)throw{message:"The AI isn’t available in this view. Open the page signed in to claude.ai, or connect Ollama with the 🦙 button."};
+ const o={cache:false};if(hasI&&canImg)o.images=imgs;return sample.json(p,o)}
+const need=(v,m)=>{if(!Array.isArray(v)||!v.length)throw new Error(m||"The model’s reply was incomplete. Try again.");return v};
+const fixQ=qs=>need((qs||[]).filter(q=>q&&q.q&&(q.type==="fill"||q.type==="tf"?q.answer!=null:Array.isArray(q.options)&&q.options.length>1&&Number.isInteger(+q.answer))).map(q=>({...q,answer:q.type==="fill"||q.type==="tf"?q.answer:+q.answer,explanation:q.explanation||""})),"The questions came back incomplete. Try again.");
+const aiExam=p=>ai(p).then(e=>{const m="The exam came back incomplete. Try again.";
+ e.mcq=need((e.mcq||[]).filter(q=>q&&q.q&&Array.isArray(q.options)&&q.options.length>1&&Number.isInteger(+q.answer)).map(q=>({...q,answer:+q.answer,explanation:q.explanation||""})),m);
+ e.structured=need((e.structured||[]).filter(x=>x&&Array.isArray(x.parts)&&x.parts.length).map(x=>({...x,parts:x.parts.map((p,i)=>({...p,label:p.label||"abcdefgh"[i]||String(i+1),marks:Math.max(1,+p.marks||1),memo:p.memo||""}))})),m);
+ e.title=e.title||"Mock exam";return e});
+
+(async()=>{await 0;try{sample=await claude.use("sample");if(sample){try{canImg=!!(await sample.limits()).images}catch(e){}}}catch(e){}render()})();
+const TABS=[["lib","📚","Library"],["add","➕","Curriculum"],["notes","📝","Notes"],["cards","🃏","Flashcards"],["quiz","🎯","Practice"],["exam","⏱️","Exam"],["ask","💬","Ask AI"]];
+function go(t){S.tab=t;S.err="";render()}
+function render(){
+ $("#side").innerHTML=`<div class="logo">Study<em>Flair</em></div><div class="cs">${esc(cur.name||"New subject")} · Gr ${esc(cur.grade)}</div>`+TABS.map(([k,i,l])=>`<button class="nb ${S.tab===k?"on":""}" data-t="${k}"><i>${i}</i>${l}</button>`).join("");
+ $("#side").querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>go(b.dataset.t));
+ const m=$("#main");m.innerHTML=`<div class="pg" id="pg"></div>`;({lib:vLib,add:vAdd,notes:vNotes,cards:vCards,quiz:vQuiz,exam:vExam,ask:vAsk}[S.tab])($("#pg"))}
+function ring(p,sz=120){const r=48,c=2*Math.PI*r;return `<svg class="ring" width="${sz}" height="${sz}" viewBox="0 0 120 120"><circle cx="60" cy="60" r="${r}" fill="none" stroke="var(--line)" stroke-width="10"/><circle cx="60" cy="60" r="${r}" fill="none" stroke="var(--gold)" stroke-width="10" stroke-linecap="round" stroke-dasharray="${c*p/100} ${c}" transform="rotate(-90 60 60)"/><text x="60" y="68" text-anchor="middle">${Math.round(p)}%</text></svg>`}
+const dots=`<span class="dots"><span>●</span><span>●</span><span>●</span></span>`;
+const SYS=`You are an expert teacher for grades 7 to 12 creating study material strictly from the given curriculum. Match the grade level. Reply with JSON only.`;
+const ctxP=()=>`Grade: ${cur.grade}${cur.name?`\nSubject: ${cur.name}`:""}\nCurriculum:\n${(cur.text||cur.ctx||"").slice(0,30000)}${S.imgs.length?"\n(see attached images too)":""}`;
+const hasCtx=()=>cur.text.trim()||cur.ctx||S.imgs.length;
+const ai=p=>aiJson(p,S.imgs.map(i=>i.blob));
+async function job(fn,key){S.busy=key;S.err="";render();try{await fn();persist()}catch(e){S.err=e.message||"Something went wrong. Try again."}S.busy=false;render()}
+function gate(){if(!hasCtx()){S.err="Add your curriculum first.";go("add");return true}}
+const wait=t=>`<div class="card empty">✨ ${t}<br>${dots}</div>`;
+const none=(t,id,b)=>`<div class="card empty">${t}<br><br><button class="btn" id="${id}">${b}</button>${S.err?`<div class="err">${esc(S.err)}</div>`:""}</div>`;
+
+/* THEMES */
+const PAL={
+ flair:{n:"Fade & Flair",c:"#EBC15E",a:"#FF6B58"},
+ ocean:{n:"Ocean",c:"#4FD1C5",a:"#F6A04D",d:{bg:"#08141C",surface:"#0F2230",line:"#1F4258",gold:"#4FD1C5",accent:"#F6A04D",blue:"#63B3ED"},l:{bg:"#EDF7F8",surface:"#FFFFFF",line:"#C5E0E3",gold:"#1FA89B",accent:"#D9742A",blue:"#2B6CB0"}},
+ forest:{n:"Forest",c:"#A3D977",a:"#F2C14E",d:{bg:"#0C150F",surface:"#14231A",line:"#264232",gold:"#A3D977",accent:"#F2C14E",blue:"#7FC8A9"},l:{bg:"#F1F6EF",surface:"#FFFFFF",line:"#D0DEC9",gold:"#6FA83A",accent:"#C47A12",blue:"#2F7D5B"}},
+ sunset:{n:"Sunset",c:"#FFA94D",a:"#FF5E78",d:{bg:"#170F14",surface:"#241721",line:"#43283C",gold:"#FFA94D",accent:"#FF5E78",blue:"#B794F4"},l:{bg:"#FBF3EE",surface:"#FFFFFF",line:"#EBD6CB",gold:"#E0791A",accent:"#D93A5A",blue:"#7B4FC9"}},
+ berry:{n:"Berry",c:"#E879F9",a:"#FB7185",d:{bg:"#130E1D",surface:"#1E1530",line:"#3A2A5A",gold:"#E879F9",accent:"#FB7185",blue:"#A5B4FC"},l:{bg:"#F7F1FB",surface:"#FFFFFF",line:"#E2D3EF",gold:"#B21FC4",accent:"#E11D48",blue:"#5B4FD6"}},
+ slate:{n:"Slate",c:"#CBD5E1",a:"#64748B",d:{bg:"#0F1115",surface:"#181B21",line:"#2D323B",gold:"#CBD5E1",accent:"#94A3B8",blue:"#E2E8F0"},l:{bg:"#F4F4F5",surface:"#FFFFFF",line:"#D4D4D8",gold:"#3F3F46",accent:"#18181B",blue:"#52525B"}}
+};
+let th={p:"flair",m:"auto"};try{th={...th,...JSON.parse(localStorage.getItem("sfth"))}}catch(e){}
+function applyTheme(){const r=document.documentElement,dk=th.m==="dark"||(th.m==="auto"&&matchMedia("(prefers-color-scheme:dark)").matches);
+ if(th.m==="auto")delete r.dataset.theme;else r.dataset.theme=th.m;
+ ["bg","surface","line","gold","accent","blue","gold-ink"].forEach(k=>r.style.removeProperty("--"+k));
+ const p=PAL[th.p],v=p&&(dk?p.d:p.l);if(v){Object.entries(v).forEach(([k,x])=>r.style.setProperty("--"+k,x));r.style.setProperty("--gold-ink",dk?"#0B1116":"#FFFFFF")}}
+const tb=document.createElement("button"),tp=document.createElement("div");tb.id="tb";tb.textContent="🎨";tb.title="Themes";tp.id="tp";tp.hidden=true;document.body.append(tb,tp);
+function drawTP(){tp.innerHTML=`<b>Choose a theme</b><div class="sw">${Object.entries(PAL).map(([k,p])=>`<button class="swb ${th.p===k?"on":""}" data-k="${k}" style="--c:${p.c};--c2:${p.a}" title="${p.n}"></button>`).join("")}</div><div class="seg">${[["auto","Auto"],["light","Light"],["dark","Dark"]].map(([k,l])=>`<button class="${th.m===k?"on":""}" data-m="${k}">${l}</button>`).join("")}</div>`;
+ const sv=()=>{try{localStorage.setItem("sfth",JSON.stringify(th))}catch(e){}applyTheme();drawTP()};
+ tp.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{th.p=b.dataset.k;sv()});tp.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{th.m=b.dataset.m;sv()})}
+tb.onclick=()=>{tp.hidden=!tp.hidden;drawTP()};applyTheme();
+/* OLLAMA PANEL */
+const ob=document.createElement("button"),op=document.createElement("div");ob.id="ob";ob.textContent="🦙";ob.title="Ollama on Colab";op.id="op";op.hidden=true;document.body.append(ob,op);
+const olLive=()=>{ob.classList.toggle("live",olOn());ob.title=olOn()?"Ollama on Colab: ON":"Ollama on Colab"};
+const olScript=()=>`# Study Flair · Ollama backend. Run this cell and keep it running while you study.
+import os, re, subprocess, threading, time
+
+MODEL = "${olModel().replace(/[^\w.:\/-]/g,"")}"
+
+def sh(cmd):
+    subprocess.run(cmd, shell=True, check=True)
+
+print("Installing Ollama and cloudflared (about a minute)...")
+sh("apt-get -qq install -y zstd")
+sh("curl -fsSL https://ollama.com/install.sh | sh")
+sh("wget -q https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 -O /usr/local/bin/cloudflared && chmod +x /usr/local/bin/cloudflared")
+
+env = dict(os.environ, OLLAMA_ORIGINS="*", OLLAMA_HOST="127.0.0.1:11434")
+subprocess.Popen(["ollama", "serve"], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+time.sleep(6)
+
+print("Downloading model", MODEL, "...")
+sh(f"ollama pull {MODEL}")
+
+tunnel = subprocess.Popen(
+    ["cloudflared", "tunnel", "--url", "http://127.0.0.1:11434", "--http-host-header", "127.0.0.1:11434"],
+    stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+url = None
+for line in tunnel.stdout:
+    m = re.search(r"https://[a-z0-9-]+[.]trycloudflare[.]com", line)
+    if m:
+        url = m.group(0)
+        break
+if not url:
+    raise RuntimeError("The tunnel did not start. Run the cell again.")
+threading.Thread(target=lambda: [None for _ in tunnel.stdout], daemon=True).start()
+
+print("\\n✅ Ready. Paste this link into Study Flair (🦙 button), then tap Test:\\n")
+print(url)
+print("\\nKeep this cell running. Stopping it disconnects the app.")
+while True:
+    time.sleep(60)
+`;
+const nbLines=t=>t.split("\n").map((l,i,a)=>i<a.length-1?l+"\n":l);
+const olNotebook=()=>({cells:[
+ {cell_type:"markdown",metadata:{},source:nbLines("# Study Flair · Ollama backend\n1. **Runtime → Change runtime type → T4 GPU** (much faster).\n2. Run the cell below and leave it running.\n3. Copy the `https://….trycloudflare.com` link it prints into Study Flair (🦙 button) and tap **Test**.\n\nThe link changes every time you restart the cell.")},
+ {cell_type:"code",metadata:{},source:nbLines(olScript()),outputs:[],execution_count:null}],
+ metadata:{accelerator:"GPU",colab:{name:"StudyFlair_Ollama.ipynb",gpuType:"T4"},kernelspec:{name:"python3",display_name:"Python 3"},language_info:{name:"python"}},nbformat:4,nbformat_minor:5});
+async function saveFile(name,data){
+ try{const dl=await claude.use("downloads");if(dl){await dl.save({filename:name,data});return true}}catch(e){}
+ try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([data],{type:"application/json"}));a.download=name;document.body.append(a);a.click();a.remove();return true}catch(e){return false}}
+let olMsg="";
+function drawOP(){
+ op.innerHTML=`<b>Ollama on Colab</b><p class="why" style="margin:4px 0 10px">Run the AI on your own Colab GPU instead of the built-in one.</p>
+ <label class="tg"><input type="checkbox" id="oon" ${ol.on?"checked":""}> Use Ollama for all AI features</label>
+ <label style="margin-top:10px">Tunnel link</label><input type="text" id="ou" value="${esc(ol.url)}" placeholder="https://….trycloudflare.com">
+ <label style="margin-top:8px">Model</label><input type="text" id="om" value="${esc(ol.model)}" placeholder="qwen3:8b">
+ <div class="row" style="margin-top:10px"><button class="btn gold" id="ot">Test</button><button class="btn ghost" id="od">📓 Colab notebook</button><button class="btn ghost" id="oc">Copy code</button></div>
+ <div class="why" id="os">${esc(olMsg)}</div>
+ <details><summary>How to set it up</summary><ol><li>Tap <b>Colab notebook</b> and upload it at colab.research.google.com (File → Upload), or paste <b>Copy code</b> into a new cell.</li><li>Set the runtime to a T4 GPU, then run the cell.</li><li>Paste the <code>trycloudflare.com</code> link above and tap <b>Test</b>.</li></ol>Set the model above before downloading the notebook. Good picks: <code>qwen3:8b</code> (default), <code>llama3.2:3b</code> (faster, weaker), <code>qwen2.5:7b</code>. Photos need a vision model such as <code>llama3.2-vision</code>.</details>`;
+ const st=t=>{olMsg=t;$("#os").textContent=t};
+ $("#oon").onchange=e=>{ol.on=e.target.checked;olSave();olLive();if(ol.on&&!olUrl())st("Paste your tunnel link below, then tap Test.")};
+ $("#ou").oninput=e=>{ol.url=e.target.value;olSave();olLive()};
+ $("#om").oninput=e=>{ol.model=e.target.value;olSave()};
+ $("#ot").onclick=async()=>{if(!olUrl())return st("Paste the tunnel link first.");st("Testing…");
+  try{const d=await(await olRaw("/api/tags")).json(),names=(d.models||[]).map(m=>m.name),want=olModel();
+   ol.url=olUrl();$("#ou").value=ol.url;
+   if(names.some(n=>n===want||n===want+":latest")){ol.on=true;$("#oon").checked=true;olSave();olLive();st("✅ Connected. "+want+" is ready.")}
+   else{olSave();st("⚠️ Connected, but "+want+" isn’t on that server. Available: "+(names.join(", ")||"none")+".")}}
+  catch(e){st(e.message)}};
+ $("#od").onclick=async()=>{const ok=await saveFile("StudyFlair_Ollama.ipynb",JSON.stringify(olNotebook(),null,1));st(ok?"📓 Notebook saved. In Colab: File → Upload notebook, then run the cell.":"Couldn’t save a file here. Use “Copy code” instead.")};
+ $("#oc").onclick=async()=>{await copy(olScript());st("Copied. Paste it into a new Colab cell and run it.")}}
+ob.onclick=()=>{tp.hidden=true;op.hidden=!op.hidden;if(!op.hidden)drawOP()};
+const tbOld=tb.onclick;tb.onclick=()=>{op.hidden=true;tbOld()};
+olLive();
+
+
+/* LIBRARY */
+function vLib(m){
+ m.innerHTML=`<h1 style="font-size:30px;margin-bottom:4px">Your subjects</h1><p style="color:var(--muted);margin:0 0 18px">Saved on this device. Pick one to carry on studying.</p>
+ <div class="grid">${subs.map(s=>`<div class="card sub ${s.id===cur.id?"on":""}" data-id="${s.id}"><button class="del" data-d="${s.id}" title="Delete">✕</button><span class="chip">Grade ${esc(s.grade)}</span><h3>${esc(s.name||"Untitled")}</h3>
+ ${s.notes?`<span class="chip s">notes ✓</span>`:""}${s.cards?`<span class="chip s">${(s.known||[]).length}/${s.cards.length} cards</span>`:""}${s.best.quiz!=null?`<span class="chip s">quiz ${s.best.quiz}%</span>`:""}${s.best.exam!=null?`<span class="chip s">exam ${s.best.exam}%</span>`:""}</div>`).join("")}
+ <div class="card sub empty" id="new" style="display:flex;align-items:center;justify-content:center;border-style:dashed;margin:0"><b>＋ New subject</b></div></div>`;
+ m.querySelectorAll(".sub[data-id]").forEach(c=>c.onclick=e=>{if(e.target.dataset.d)return;cur=subs.find(s=>s.id===c.dataset.id);S.imgs=[];S.qi=0;S.fi=0;S.qa={};go(cur.notes?"notes":"add")});
+ m.querySelectorAll(".del").forEach(b=>b.onclick=()=>{if(confirm("Delete this subject?")){subs=subs.filter(s=>s.id!==b.dataset.d);if(cur.id===b.dataset.d)cur=blank();try{localStorage.setItem(KEY,JSON.stringify(subs))}catch(e){}render()}});
+ $("#new").onclick=()=>{cur=blank();S.imgs=[];S.quiz=null;go("add")}}
+
+/* ADD */
+function vAdd(m){
+ m.innerHTML=`<div class="card"><h2>Add your curriculum</h2><p style="color:var(--muted);margin:6px 0 14px">Paste text or screenshots (Ctrl/⌘+V), or drop photos of your syllabus.</p>
+ <div class="row"><div class="g"><label>Subject name</label><input type="text" id="nm" value="${esc(cur.name)}" placeholder="e.g. Grade 9 Biology"></div>
+ <div class="g"><label>Grade</label><select id="g">${[7,8,9,10,11,12].map(g=>`<option ${cur.grade==g?"selected":""}>${g}</option>`).join("")}</select></div></div>
+ <div style="margin-top:12px"><label>Curriculum text</label><textarea id="tx" placeholder="Paste topics, learning outcomes or textbook content…">${esc(cur.text)}</textarea></div>
+ <div class="drop" id="drop">📎 Click or drop curriculum files (PDF, Word, TXT) or photos<br><small>You can also paste screenshots with Ctrl/⌘+V</small></div><input type="file" id="f" accept="image/*,.pdf,.docx,.txt,.md,.csv,.rtf" multiple hidden>
+ ${S.fmsg?`<div class="why">${esc(S.fmsg)}</div>`:""}<div class="thumbs">${S.imgs.map((i,n)=>`<div><img src="${i.url}"><b data-n="${n}">×</b></div>`).join("")}</div>
+ ${S.imgs.length?`<div class="why">Photos are used for generating but aren’t saved with the subject.${canImg||olOn()?"":" Photos can’t be read in this view, so paste the text instead."}</div>`:""}
+ <div class="row" style="margin-top:14px"><button class="btn" id="go">Generate notes →</button><button class="btn ghost" id="sv">💾 Save subject</button></div>${S.err?`<div class="err">${esc(S.err)}</div>`:""}</div>`;
+ $("#nm").oninput=e=>{cur.name=e.target.value;persist()};$("#g").onchange=e=>{cur.grade=e.target.value;persist()};$("#tx").oninput=e=>{cur.text=e.target.value;persist()};
+ const f=$("#f"),d=$("#drop");d.onclick=()=>f.click();f.onchange=()=>addImgs([...f.files]);
+ d.ondragover=e=>{e.preventDefault();d.classList.add("hot")};d.ondragleave=()=>d.classList.remove("hot");d.ondrop=e=>{e.preventDefault();addImgs([...e.dataTransfer.files])};
+ m.querySelectorAll(".thumbs b").forEach(b=>b.onclick=()=>{S.imgs.splice(+b.dataset.n,1);render()});
+ $("#sv").onclick=()=>{if(!cur.name)cur.name="Untitled subject";persist();$("#sv").textContent="✓ Saved"};
+ $("#go").onclick=()=>{if(gate())return;S.tab="notes";genNotes()}}
+const loadJs=u=>new Promise((r,j)=>{const s=document.createElement("script");s.src=u;s.onload=r;s.onerror=()=>j(new Error("Couldn’t load the reader for this file type."));document.head.appendChild(s)});
+async function readDoc(f){const n=f.name.toLowerCase();
+ if(/\.(txt|md|csv|rtf)$/.test(n))return await f.text();
+ if(n.endsWith(".docx")){if(!window.mammoth)await loadJs("https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js");return (await mammoth.extractRawText({arrayBuffer:await f.arrayBuffer()})).value}
+ if(n.endsWith(".pdf")){const B="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/";if(!window.pdfjsLib)await loadJs(B+"pdf.min.js");pdfjsLib.GlobalWorkerOptions.workerSrc=B+"pdf.worker.min.js";const d=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;let t="";for(let i=1;i<=d.numPages;i++){const c=await(await d.getPage(i)).getTextContent();t+=c.items.map(x=>x.str).join(" ")+"\n"}return t}
+ throw new Error("Can’t read "+f.name+". Use PDF, Word (.docx), TXT or photos.")}
+async function addImgs(fs){
+ fs.filter(f=>f.type.startsWith("image/")).forEach(f=>S.imgs.push({blob:f,url:URL.createObjectURL(f)}));
+ for(const f of fs.filter(f=>!f.type.startsWith("image/"))){S.fmsg="Reading "+f.name+"…";render();
+  try{const t=(await readDoc(f)).trim();if(!t)throw new Error("No readable text in "+f.name+". For scanned PDFs, upload photos of the pages instead.");cur.text+=(cur.text?"\n\n":"")+"--- "+f.name+" ---\n"+t;S.fmsg="✓ Added "+f.name+" ("+t.length.toLocaleString()+" characters)";persist()}
+  catch(e){S.fmsg=e.message||"Couldn’t read "+f.name}}
+ render()}
+document.addEventListener("paste",e=>{if(S.tab!=="add")return;const fs=[...(e.clipboardData?.files||[])];if(fs.length){e.preventDefault();addImgs(fs)}});
+
+/* NOTES */
+const genNotes=()=>job(async()=>{const n=await ai(`${SYS}\n${ctxP()}\n\nWrite clear study notes. JSON: {"title":str,"topics":"paragraph listing every topic covered","sections":[{"heading":str,"points":[str],"example":str,"tip":"exam tip or common mistake"}]}. 5-8 sections.`);
+ need(n.sections,"The notes came back incomplete. Try again.");n.sections.forEach(x=>{x.points=Array.isArray(x.points)?x.points:[String(x.points||"")]});n.title=n.title||"Study notes";cur.notes=n;cur.ctx=n.topics||cur.text;if(!cur.name)cur.name=n.title},"notes");
+function vNotes(m){
+ if(S.busy==="notes")return m.innerHTML=wait("Reading your curriculum and writing notes…");
+ if(!cur.notes){m.innerHTML=none("No notes yet.","g1","Generate notes");$("#g1").onclick=()=>{if(!gate())genNotes()};return}
+ const n=cur.notes;m.innerHTML=`<div class="card"><span class="chip">Grade ${esc(cur.grade)}</span><h2 style="margin:8px 0 4px">${esc(n.title)}</h2><p class="why">Tap a section to open its example and tip.</p>
+ ${n.sections.map((s,i)=>`<div class="sec ${S.open[i]?"open":""}" data-i="${i}"><h3>${esc(s.heading)}</h3><ul>${s.points.map(p=>`<li>${esc(p)}</li>`).join("")}</ul>
+ <div class="more">${s.example?`<div class="ex"><b>Example:</b> ${esc(s.example)}</div>`:""}${s.tip?`<div class="ex"><b>Tip:</b> ${esc(s.tip)}</div>`:""}</div></div>`).join("")}
+ <div class="row"><button class="btn gold" id="a">🃏 Make flashcards</button><button class="btn" id="b">🎯 Practice</button><button class="btn ghost" id="c">Regenerate</button></div></div>`;
+ m.querySelectorAll(".sec").forEach(s=>s.onclick=()=>{S.open[s.dataset.i]=!S.open[s.dataset.i];s.classList.toggle("open")});
+ $("#a").onclick=()=>{go("cards");if(!cur.cards)genCards()};$("#b").onclick=()=>{go("quiz");if(!cur.quiz)genQuiz()};$("#c").onclick=genNotes}
+
+/* FLASHCARDS */
+const genCards=()=>job(async()=>{cur.cards=need(((await ai(`${SYS}\n${ctxP()}\n\nCreate 16 flashcards (key terms, definitions, formulas, facts). Keep each short. JSON: {"cards":[{"front":str,"back":str}]}`)).cards||[]).filter(c=>c&&c.front&&c.back),"The flashcards came back incomplete. Try again.");cur.known=[];S.fi=0;S.flipped=false},"cards");
+const deck=()=>cur.cards.map((c,i)=>i).filter(i=>!cur.known.includes(i));
+function vCards(m){
+ if(S.busy==="cards")return m.innerHTML=wait("Making your flashcards…");
+ if(!cur.cards){m.innerHTML=none("No flashcards yet.","g1","Generate flashcards");$("#g1").onclick=()=>{if(!gate())genCards()};return}
+ const d=deck(),k=cur.known.length,t=cur.cards.length;
+ if(!d.length){m.innerHTML=`<div class="card empty"><h2>🎉 All ${t} cards mastered!</h2><br><div class="row" style="justify-content:center"><button class="btn gold" id="r">Restart deck</button><button class="btn ghost" id="n">New cards</button></div></div>`;$("#r").onclick=()=>{cur.known=[];persist();S.fi=0;render()};$("#n").onclick=genCards;return}
+ if(S.fi>=d.length)S.fi=0;const c=cur.cards[d[S.fi]];
+ m.innerHTML=`<div class="card"><div class="row" style="justify-content:space-between"><h2>Flashcards</h2><span class="chip">${k}/${t} mastered</span></div><div class="bar"><i style="width:${k/t*100}%"></i></div>
+ <div class="flip ${S.flipped?"on":""}" id="fl"><div class="in"><div class="fc">${esc(c.front)}</div><div class="fc b">${esc(c.back)}</div></div></div>
+ <div class="hint">Tap card to flip · ← review again · → got it · ${d.length} left</div><br>
+ <div class="row" style="justify-content:center"><button class="btn ghost" id="ag">↻ Review again</button><button class="btn ok" id="ok">✓ Got it</button><button class="btn ghost" id="sh">🔀 Shuffle</button></div></div>`;
+ const next=()=>{S.flipped=false;render()};
+ $("#fl").onclick=()=>{S.flipped=!S.flipped;$("#fl").classList.toggle("on")};
+ $("#ok").onclick=()=>{cur.known.push(d[S.fi]);persist();next()};
+ $("#ag").onclick=()=>{S.fi=(S.fi+1)%d.length;next()};
+ $("#sh").onclick=()=>{cur.cards=cur.cards.map(x=>x);const o=d.map(i=>cur.cards[i]);S.fi=Math.floor(Math.random()*d.length);next()}}
+document.addEventListener("keydown",e=>{if(S.tab!=="cards"||!cur.cards||/INPUT|TEXTAREA/.test(e.target.tagName))return;
+ if(e.key===" "){e.preventDefault();$("#fl")?.click()}else if(e.key==="ArrowRight")$("#ok")?.click();else if(e.key==="ArrowLeft")$("#ag")?.click()});
+
+/* PRACTICE */
+S.qn=10;S.diff="Mixed";S.qk={};
+const TL={mcq:"Multiple choice",tf:"True / False",fill:"Fill in the blank"},LV={recall:"Recall",apply:"Apply",analyse:"Analyse",scenario:"Scenario",code:"Code reading"};
+const norm=s=>String(s??"").toLowerCase().replace(/[^a-z0-9+\-#.\s]/g," ").replace(/\s+/g," ").trim();
+const nq=q=>q.type==="tf"?{...q,options:["True","False"],ans:(q.answer===true||String(q.answer).toLowerCase()==="true")?0:1}:{...q,ans:q.answer};
+const qCtl=()=>`<div class="row" style="margin:12px 0;text-align:left"><div class="g"><label>Questions</label><select id="qn">${[10,15,20].map(n=>`<option ${S.qn==n?"selected":""}>${n}</option>`).join("")}</select></div><div class="g"><label>Difficulty</label><select id="df">${["Mixed","Easy","Medium","Hard"].map(n=>`<option ${S.diff==n?"selected":""}>${n}</option>`).join("")}</select></div></div>`;
+const qBind=()=>{$("#qn")&&($("#qn").onchange=e=>S.qn=+e.target.value);$("#df")&&($("#df").onchange=e=>S.diff=e.target.value)};
+const genQuiz=()=>job(async()=>{cur.quiz=fixQ((await ai(`${SYS}\n${ctxP()}\n\nCreate ${S.qn} practice questions covering the whole curriculum. Difficulty: ${S.diff}. Use a deliberate VARIETY of question types: about 50% "mcq" (4 options), 20% "tf" (a statement, answer true or false), 30% "fill" (a one-word/short-phrase answer; include "accepted" alternative spellings or synonyms). Also vary the thinking level across: recall, apply, analyse, scenario (real-life situation, Kenyan context where suitable), code (read a short code or pseudocode snippet and predict the result; only if the curriculum involves programming). Never repeat a question idea. JSON: {"questions":[{"type":"mcq"|"tf"|"fill","level":"recall"|"apply"|"analyse"|"scenario"|"code","q":str,"options":[4 strings, mcq only],"answer":mcq index 0-3 | true/false | string for fill,"accepted":[str],"explanation":str}]}`)).questions);S.qi=0;S.qa={};S.qk={};S.qs=0},"quiz");
+function vQuiz(m){
+ if(S.busy==="quiz")return m.innerHTML=wait("Writing practice questions…");
+ if(!cur.quiz){m.innerHTML=`<div class="card empty">No questions yet.${qCtl()}<button class="btn" id="g1">Generate questions</button>${S.err?`<div class="err">${esc(S.err)}</div>`:""}</div>`;qBind();$("#g1").onclick=()=>{if(!gate())genQuiz()};return}
+ const Q=cur.quiz,n=Q.length;
+ if(S.qi>=n){const p=Math.round(S.qs/n*100);if(cur.best.quiz==null||p>cur.best.quiz){cur.best.quiz=p;persist()}
+  m.innerHTML=`<div class="card empty"><h2>${p>=80?"Brilliant! 🌟":p>=50?"Good effort 👍":"Keep going 💪"}</h2>${ring(p,150)}<p>${S.qs} of ${n} correct · best ${cur.best.quiz}%</p>${qCtl()}<div class="row" style="justify-content:center"><button class="btn ghost" id="r">Retry</button><button class="btn" id="nw">New questions</button></div></div>`;
+  qBind();$("#r").onclick=()=>{S.qi=0;S.qa={};S.qk={};S.qs=0;render()};$("#nw").onclick=genQuiz;return}
+ const q=nq(Q[S.qi]),a=S.qa[S.qi],done=S.qk[S.qi]!==undefined,ok=S.qk[S.qi];
+ const body=q.type==="fill"?`<div class="row"><div class="g" style="flex:4"><input type="text" id="fa" ${done?"disabled":""} value="${esc(done?a:"")}" placeholder="Type your answer…"></div>${done?"":`<button class="btn" id="ck">Check</button>`}</div>${done&&!ok?`<div class="why">Correct answer: <b>${esc(q.answer)}</b></div>`:""}`
+  :q.options.map((o,j)=>`<button class="opt ${!done?"":j===q.ans?"right":j===a?"wrong":""}" ${done?"disabled":""} data-j="${j}">${q.type==="tf"?"":"ABCD"[j]+". "}${esc(o)}</button>`).join("");
+ m.innerHTML=`<div class="card"><div class="row" style="justify-content:space-between"><span class="chip">Question ${S.qi+1}/${n}</span><span class="chip s">Score ${S.qs}</span></div><div class="bar"><i style="width:${S.qi/n*100}%"></i></div>
+ <span class="chip s">${TL[q.type||"mcq"]}</span>${LV[q.level]?`<span class="chip s">${LV[q.level]}</span>`:""}
+ <h3 style="font-size:21px;margin:8px 0 10px;white-space:pre-wrap">${esc(q.q)}</h3>${body}
+ ${done?`<div class="why">${ok?"✅ Correct! ":"❌ Not quite. "}${esc(q.explanation)}</div><button class="btn gold" id="nx">${S.qi+1<n?"Next →":"See results"}</button>`:""}</div>`;
+ const fin=(good,pick)=>{S.qa[S.qi]=pick;S.qk[S.qi]=good;if(good)S.qs++;render()};
+ m.querySelectorAll(".opt").forEach(b=>b.onclick=()=>fin(+b.dataset.j===q.ans,+b.dataset.j));
+ if($("#ck")){$("#ck").onclick=()=>{const raw=$("#fa").value;if(!raw.trim())return;const v=norm(raw);fin([q.answer,...(q.accepted||[])].some(x=>{x=norm(x);return x&&(v===x||(x.length>3&&v.includes(x)))}),raw)};$("#fa").onkeydown=e=>{if(e.key==="Enter")$("#ck").click()};$("#fa").focus()}
+ $("#nx")&&($("#nx").onclick=()=>{S.qi++;render()})}
+
+/* EXAM */
+const genExam=()=>{clearInterval(S.timer);S.memo=false;S.marks=null;S.ea={};S.ma={};return job(async()=>{cur.exam=await aiExam(`${SYS}\n${ctxP()}\n\nCreate a full mock exam paper worth EXACTLY 50 marks for a grade ${cur.grade} learner:\nSECTION A: 10 multiple-choice questions, 1 mark each (10 marks), mixed difficulty, 4 options each.\nSECTION B: 4 structured questions worth EXACTLY 40 marks in total (about 10 marks each). Each has a short stem or real-life scenario (Kenyan context where suitable) and parts (a), (b), (c)... with marks per part. VARY the command words and styles across parts: state, define, explain, differentiate/compare, convert or calculate, trace code or predict output, write pseudocode or code, draw/describe a diagram, justify/evaluate.\nJSON: {"title":str,"minutes":number,"mcq":[{"q":str,"options":[4 strings],"answer":0-3,"explanation":str}],"structured":[{"q":str,"parts":[{"label":"a","q":str,"marks":number,"memo":"model answer with marking points"}]}]}`);
+ S.left=(cur.exam.minutes||60)*60;S.timer=setInterval(tick,1000)},"exam")};
+const tick=()=>{S.left--;const t=$("#tm");if(t)t.textContent=fmt(S.left);if(S.left<=0){clearInterval(S.timer);S.memo=true;render()}};
+const fmt=s=>`${String(Math.floor(Math.max(s,0)/60)).padStart(2,"0")}:${String(Math.max(s,0)%60).padStart(2,"0")}`;
+const flatP=()=>cur.exam.structured.flatMap(s=>s.parts),mcqOk=()=>cur.exam.mcq.filter((q,i)=>S.ma[i]===q.answer).length,sTot=()=>flatP().reduce((a,p)=>a+p.marks,0);
+const sGot=()=>S.marks?S.marks.reduce((a,x,i)=>a+Math.min(+x.score||0,flatP()[i]?.marks||0),0):0;
+async function mark(btn){btn.disabled=true;btn.textContent="Marking…";S.err="";
+ try{const P=flatP();const r=await aiJson(`You are a fair, encouraging examiner marking a grade ${cur.grade} student. Mark each answer against its memo; give partial marks for correct points. Blank answers get 0. Reply JSON only: {"results":[{"score":number (not above marks),"feedback":"1-2 sentences: what was right and what to improve"}]} with exactly ${P.length} results in order.\n`+JSON.stringify(P.map((p,i)=>({question:p.q,marks:p.marks,memo:p.memo,student:S.ea[i]||""}))),{cache:false});
+  if(!Array.isArray(r.results))throw new Error("Marking failed. Try again.");S.marks=P.map((_,i)=>r.results[i]||{score:0,feedback:"No feedback returned."});const tot=cur.exam.mcq.length+sTot(),pc=Math.round((mcqOk()+sGot())/tot*100);if(cur.best.exam==null||pc>cur.best.exam){cur.best.exam=pc;persist()}}
+ catch(e){S.err=e.message||"Marking failed. Try again."}render()}
+function vExam(m){
+ if(S.busy==="exam")return m.innerHTML=wait("Setting your 50-mark exam paper…");
+ if(!cur.exam||!cur.exam.mcq){m.innerHTML=none("Sit a timed 50-mark paper: Section A multiple choice (10) + Section B structured questions (40).","g1","Start mock exam");$("#g1").onclick=()=>{if(!gate())genExam()};return}
+ const e=cur.exam,aT=e.mcq.length,bT=sTot(),tot=aT+bT,got=mcqOk()+sGot();let n=0;
+ m.innerHTML=`<div class="card"><div class="row" style="justify-content:space-between"><h2>${esc(e.title)}</h2>${S.memo?`<span class="chip">${tot} marks</span>`:`<span class="timer" id="tm">${fmt(S.left)}</span>`}</div>
+ ${S.memo?`<div style="text-align:center">${ring(got/tot*100,130)}<b>${got} / ${tot} marks</b><div class="why">Section A: ${mcqOk()}/${aT} ${S.marks?`· Section B: ${sGot()}/${bT}`:"· Section B: tap “Mark my answers”"}</div></div>`:""}
+ <h3 style="margin:18px 0 8px;color:var(--gold)">SECTION A · Multiple choice (${aT} marks)</h3>
+ ${e.mcq.map((q,i)=>`<div class="q"><b>${i+1}. ${esc(q.q)}</b>${q.options.map((o,j)=>`<button class="opt ${S.memo?(j===q.answer?"right":j===S.ma[i]?"wrong":""):S.ma[i]===j?"sel":""}" ${S.memo?"disabled":""} data-i="${i}" data-j="${j}">${"ABCD"[j]}. ${esc(o)}</button>`).join("")}${S.memo?`<div class="why">💡 ${esc(q.explanation)}</div>`:""}</div>`).join("")}
+ <h3 style="margin:22px 0 8px;color:var(--gold)">SECTION B · Structured questions (${bT} marks)</h3>
+ ${e.structured.map((s,si)=>`<div class="sq"><p style="margin:0 0 10px;white-space:pre-wrap"><b>Question ${si+1}</b> <span class="chip">${s.parts.reduce((a,p)=>a+p.marks,0)} marks</span><br>${esc(s.q)}</p>${s.parts.map(p=>{const i=n++,r=S.marks?.[i];return `<div class="q"><span>(${esc(p.label)}) ${esc(p.q)}</span> <span class="chip s">${p.marks} mark${p.marks>1?"s":""}</span>
+ <textarea data-i="${i}" style="min-height:70px;margin-top:6px" ${S.memo?"readonly":""} placeholder="Your answer…">${esc(S.ea[i]||"")}</textarea>${r?`<div class="fb"><b>${Math.min(+r.score||0,p.marks)}/${p.marks}</b> · ${esc(r.feedback)}</div>`:""}${S.memo?`<div class="ex"><b>Memo:</b> ${esc(p.memo)}</div>`:""}</div>`}).join("")}</div>`).join("")}
+ <div class="row">${S.memo?(S.marks?"":`<button class="btn gold" id="mk">✍️ Mark my answers</button>`):`<button class="btn gold" id="sub">Submit paper</button>`}<button class="btn ghost" id="new">New paper</button></div>${S.err?`<div class="err">${esc(S.err)}</div>`:""}</div>`;
+ m.querySelectorAll("textarea").forEach(t=>t.oninput=()=>S.ea[t.dataset.i]=t.value);
+ m.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{S.ma[b.dataset.i]=+b.dataset.j;const y=scrollY;render();scrollTo(0,y)});
+ $("#sub")&&($("#sub").onclick=()=>{clearInterval(S.timer);S.memo=true;render();scrollTo(0,0)});$("#mk")&&($("#mk").onclick=()=>mark($("#mk")));$("#new").onclick=genExam}
+
+/* ASK */
+const rich=t=>t.split(/```(?:python|py)?\n?/).map((p,i)=>i%2?`<div class="code"><pre>${esc(p.replace(/\n$/,""))}</pre><div class="row"><button class="btn ghost cp" data-c="${esc(p)}">Copy</button><a class="btn gold cl" data-c="${esc(p)}" href="https://colab.research.google.com/#create=true" target="_blank" rel="noopener">▶ Copy &amp; open in Colab</a></div></div>`:esc(p)).join("");
+const copy=async t=>{try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement("textarea");a.value=t;document.body.append(a);a.select();try{document.execCommand("copy")}catch(_){}a.remove()}};
+async function makeNb(topic){
+ S.busy="ask";S.err="";render();
+ try{const r=await ai(`${SYS}\n${ctxP()}\n\nCreate a Google Colab practice notebook in Python for: ${topic||"the programming topics in this curriculum"}. Mix short markdown explanation cells with runnable code cells: worked examples first, then 3 exercises with "# TODO" blanks, then a final solutions cell. Python only, no external files. JSON: {"title":str,"cells":[{"type":"markdown"|"code","source":str}]}`);
+  const nb={cells:r.cells.map(c=>{const src=String(c.source).split("\n").map((l,i,a)=>i<a.length-1?l+"\n":l);return c.type==="code"?{cell_type:"code",metadata:{},source:src,outputs:[],execution_count:null}:{cell_type:"markdown",metadata:{},source:src}}),metadata:{kernelspec:{name:"python3",display_name:"Python 3"},language_info:{name:"python"},colab:{name:r.title}},nbformat:4,nbformat_minor:5};
+  let saved=false;try{const dl=await claude.use("downloads");if(dl){await dl.save({filename:(r.title||"notebook").replace(/[^\w-]+/g,"_")+".ipynb",data:JSON.stringify(nb,null,1)});saved=true}}catch(e){}
+  cur.chat.push({role:"assistant",content:saved?"📓 Notebook “"+r.title+"” is ready. In Google Colab choose File → Upload notebook, then run each cell in order.":"📓 Here is your notebook. Paste each block into a new Colab cell:\n"+r.cells.filter(c=>c.type==="code").map(c=>"```python\n"+c.source+"\n```").join("\n")});persist()}
+ catch(e){S.err=e.message||"Couldn’t make the notebook."}S.busy=false;render()}
+function vAsk(m){
+ const sg=["Explain the hardest topic simply","Write Python code to practise this topic","Give me a tricky question","What mistakes do students make?"];
+ m.innerHTML=`<div class="card"><h2>Ask your tutor</h2><div class="row" style="margin-top:10px"><button class="btn gold" id="nb">📓 Make a Colab notebook</button><a class="btn ghost" href="https://colab.research.google.com/" target="_blank" rel="noopener">Open Google Colab ↗</a></div><p class="why" style="margin:6px 0 0">Type a topic below and tap “Make a Colab notebook”, or ask for code and use “Copy &amp; open in Colab”.</p>
+ <div id="chat" style="margin-top:12px">${cur.chat.length?cur.chat.map(c=>`<div class="m ${c.role==="user"?"u":"a"}">${c.role==="user"?esc(c.content):rich(c.content)}</div>`).join(""):`<div class="empty">Ask anything about ${esc(cur.name||"your curriculum")}.<br><br>${sg.map(s=>`<button class="btn ghost sg" style="margin:4px">${s}</button>`).join("")}</div>`}${S.busy==="ask"?`<div class="m a">${dots}</div>`:""}</div>
+ <div class="row"><div class="g" style="flex:4"><input type="text" id="q" placeholder="Type your question or a topic…"></div><button class="btn" id="send">Send</button></div>${S.err?`<div class="err">${esc(S.err)}</div>`:""}</div>`;
+ const c=$("#chat");c.scrollTop=c.scrollHeight;
+ m.querySelectorAll(".cp").forEach(b=>b.onclick=async()=>{await copy(b.dataset.c);b.textContent="Copied ✓"});m.querySelectorAll(".cl").forEach(b=>b.onclick=()=>copy(b.dataset.c));
+ $("#nb").onclick=()=>{const t=$("#q").value.trim();if(S.busy)return;if(!hasCtx()&&!t){S.err="Add a curriculum or type a topic first.";render();return}makeNb(t)};
+ const send=async v=>{v=(v||$("#q").value).trim();if(!v||S.busy)return;cur.chat.push({role:"user",content:v});S.busy="ask";S.err="";render();
+  try{if(!sample&&!olOn())throw{message:"The tutor isn’t available in this view."};const sys=`You are a friendly, patient tutor for a grade ${cur.grade} student${cur.name?` studying ${cur.name}`:""}. Curriculum: ${cur.ctx||cur.text||"none given"}.\nExplain simply with examples, stay concise, be encouraging. When code helps, write complete Python in \`\`\`python fenced blocks with short comments, so it runs as-is in Google Colab. Otherwise use plain text.`;
+   const txt=olOn()?await olChat([{role:"system",content:sys},...cur.chat]):(await sample([{role:"user",content:sys},{role:"assistant",content:"Understood. Ready to help!"},...cur.chat],{cache:false})).text;cur.chat.push({role:"assistant",content:txt});persist()}
+  catch(e){S.err=e.message||"The tutor couldn’t answer.";cur.chat.pop()}S.busy=false;render()};
+ $("#send").onclick=()=>send();$("#q").onkeydown=e=>{if(e.key==="Enter")send()};m.querySelectorAll(".sg").forEach(b=>b.onclick=()=>send(b.textContent));$("#q").focus()}
+</script><script>
+/* Makes the app installable and lets it open offline. Needs https (or localhost); it quietly does nothing anywhere else. */
+if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("./sw.js").catch(function () {});
+  });
+}
+</script>
+</body></html>
