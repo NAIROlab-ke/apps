@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GadgetScout Kenya | Device Finder</title>
+<!-- PWA 1: the app's name, icon and colours, and the colour of the phone's top bar -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#f3f6fb">
+<link rel="icon" href="icon-192.png">
+<script src="https://cdn.jsdelivr.net/npm/sql.js@1.10.3/dist/sql-wasm.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f6fb;--panel:#fff;--ink:#0f1c3f;--muted:#5d6b88;--accent:#2457d6;--accent2:#eaf0ff;--line:#dde5f2;--green:#16835d;--red:#b42318;--navy:#0b1a45;--amber:#ffb703;--shadow:0 8px 28px rgba(15,28,63,.07);--head:"Plus Jakarta Sans",Inter,"Segoe UI",Arial,sans-serif}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,"Segoe UI",Arial,sans-serif;line-height:1.5}
+h1,h2,h3{font-family:var(--head)}h1{font-size:28px;margin:0}h2{font-size:21px;margin:0 0 12px}h3{font-size:16px;margin:16px 0 8px}
+
+/* Header and navigation */
+.top{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.97);border-bottom:1px solid var(--line)}
+.bar{max-width:1120px;margin:auto;padding:10px 24px;display:flex;align-items:center;gap:18px}
+button.brand{display:flex;align-items:center;gap:10px;background:none;color:var(--ink);padding:0;font-family:var(--head);font-weight:800;font-size:19px;white-space:nowrap}
+.brand img{width:34px;height:34px;border-radius:9px;display:block}.brand b{color:var(--accent)}
+.tabs{display:flex;gap:2px;flex:1;overflow-x:auto;scrollbar-width:none;justify-content:flex-end}
+.tabs::-webkit-scrollbar{display:none}
+button.tab{background:transparent;color:var(--muted);border-radius:10px;padding:9px 12px;font-weight:600;font-size:14px;white-space:nowrap;display:flex;align-items:center;gap:6px}
+button.tab:hover,button.tab.on{background:var(--accent2);color:var(--accent);filter:none}
+.sm{display:none}
+
+main{max-width:1120px;margin:auto;padding:18px 24px 24px;display:flex;flex-direction:column;gap:18px}
+.aibar{display:flex;gap:9px;align-items:center;flex-wrap:wrap;background:#fff;border:1px dashed #b9c9f4;border-radius:14px;padding:9px 12px}
+.aitag{font-weight:700;font-size:13px;color:var(--accent);white-space:nowrap}
+.aibar input{flex:1;min-width:200px}
+
+/* Landing page */
+.hero2{position:relative;overflow:hidden;border-radius:26px;padding:46px;color:#fff;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:34px;align-items:center;
+ background:radial-gradient(800px 380px at 90% -10%,rgba(255,183,3,.22),transparent 60%),radial-gradient(700px 400px at -10% 110%,rgba(90,140,255,.5),transparent 60%),linear-gradient(135deg,#0b1a45,#1d46b8)}
+.eyebrow{display:inline-block;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:5px 13px;font-size:13px;font-weight:600}
+.hero2 h1{font-size:clamp(30px,4.6vw,50px);line-height:1.08;font-weight:800;margin:14px 0 12px;letter-spacing:-.02em}
+.hero2 h1 em{font-style:normal;color:var(--amber)}
+.hero2 p{color:#d3dfff;font-size:17px;max-width:520px;margin:0 0 22px}
+.cta{display:flex;gap:10px;flex-wrap:wrap}
+.btn{padding:13px 22px;border-radius:12px;font-weight:700;font-size:15px}
+.btn.primary{background:var(--amber);color:#14213d}
+.btn.ghost{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.32)}
+.trust{list-style:none;padding:0;margin:20px 0 0;display:flex;gap:6px 16px;flex-wrap:wrap;color:#d3dfff;font-size:13px}
+.trust li::before{content:"✓ ";color:var(--amber);font-weight:800}
+.paneltitle{font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:#d3dfff;margin:0 0 10px;font-weight:700}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+button.tile{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-radius:18px;padding:16px;color:#fff;transition:transform .15s,background .15s}
+button.tile:hover{transform:translateY(-3px);background:rgba(255,255,255,.18);filter:none}
+.tile .ti{font-size:32px;line-height:1.2}.tile strong{font-size:16px}.tile small{color:#d3dfff;font-size:12px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.stats div{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:var(--shadow)}
+.stats strong{display:block;font-size:24px;font-family:var(--head);color:var(--accent)}.stats span{color:var(--muted);font-size:13px}
+.sh{margin:16px 0 0}.sh h2{font-size:26px;margin:0 0 4px}.sh p{margin:0;color:var(--muted)}
+.svc{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
+.card{position:relative;background:#fff;border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:6px}
+.ci{width:46px;height:46px;border-radius:13px;background:var(--accent2);display:grid;place-items:center;font-size:23px}
+.card h3{margin:6px 0 0;font-size:17px}.card p{margin:0;color:var(--muted);font-size:14px;flex:1}
+button.go{align-self:flex-start;background:none;color:var(--accent);padding:6px 0 0;font-weight:700}
+.card.soon::after{content:"Coming soon";position:absolute;top:16px;right:16px;background:#fff4d6;color:#8a5a00;font-size:11px;font-weight:700;border-radius:999px;padding:3px 9px}
+.card.soon .go{display:none}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px;counter-reset:s}
+.step{background:#fff;border:1px solid var(--line);border-radius:18px;padding:20px}
+.step::before{counter-increment:s;content:counter(s);display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--accent);color:#fff;font-weight:800;margin-bottom:10px}
+.step h3{margin:0 0 4px;font-size:17px}.step p{margin:0;color:var(--muted);font-size:14px}
+.tips{background:#fff;border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:var(--shadow)}
+.tips h2{margin-bottom:10px}.tips ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px 18px}
+.tips li{padding-left:26px;position:relative;font-size:14px}.tips li::before{content:"✓";position:absolute;left:0;top:0;width:19px;height:19px;border-radius:50%;background:#e3f6ee;color:var(--green);font-size:12px;font-weight:800;display:grid;place-items:center}
+.owner{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;border-radius:22px;padding:26px;color:#fff;background:linear-gradient(120deg,#0b1a45,#2457d6)}
+.owner h2{margin:0 0 4px;font-size:22px}.owner p{margin:0;color:#d3dfff;max-width:560px}
+
+/* Forms, boxes, buttons */
+.box{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:var(--shadow)}
+.row{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+input,select,textarea{font:inherit;padding:10px 11px;border:1px solid var(--line);border-radius:11px;background:white;color:var(--ink);max-width:100%}
+input,select{min-height:42px}textarea{width:100%;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:2px solid #9db4ec;border-color:var(--accent)}
+label{font-size:13px;font-weight:600;color:var(--muted)}label select,label input{font-weight:400}
+button{font:inherit;font-weight:600;padding:10px 16px;border:0;border-radius:11px;background:var(--accent);color:white;cursor:pointer}
+button:hover{filter:brightness(.95)}button:disabled{opacity:.5;cursor:default}
+button.plain{background:white;color:var(--accent);border:1px solid #b9c9f4}
+.hidden{display:none!important}.muted{color:var(--muted);font-size:13px}.good{color:var(--green)}.bad{color:var(--red)}
+.out{white-space:pre-wrap;line-height:1.5}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:12px}
+.pill{display:inline-block;background:#edf2fa;color:#40516e;border-radius:20px;padding:4px 10px;font-size:12px;font-weight:600}
+.cond-new{background:#e3f6ee;color:#0f6b4b}.cond-refurbished{background:#e6eeff;color:#1f48b5}.cond-used{background:#fff1d6;color:#8a5a00}
+.suggest{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.suggest button{background:#fff;color:var(--accent);border:1px solid #b9c9f4;border-radius:999px;padding:7px 13px;font-size:13px;font-weight:500}
+.suggest button:hover{background:var(--accent2)}
+
+/* Device cards */
+.device{border:1px solid var(--line);border-radius:18px;padding:16px;background:#fff;display:flex;flex-direction:column;gap:8px;box-shadow:var(--shadow);transition:transform .15s,border-color .15s}
+.device:hover{transform:translateY(-3px);border-color:#9db4ec}
+.dtop{display:flex;justify-content:space-between;align-items:center}
+.dic{width:46px;height:46px;border-radius:13px;background:var(--accent2);display:grid;place-items:center;font-size:24px}
+.device h3{margin:0;font-size:17px}
+.price{font-family:var(--head);font-size:22px;font-weight:800;color:var(--accent);display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.was{font-family:Inter,sans-serif;font-size:13px;color:var(--muted);text-decoration:line-through;font-weight:400}
+.off{font-family:Inter,sans-serif;font-size:12px;background:#ffe9e5;color:#c2371b;border-radius:999px;padding:2px 8px;font-weight:700}
+.specs{display:flex;gap:6px;flex-wrap:wrap}.spec{font-size:12px;background:#f3f6fb;border:1px solid var(--line);border-radius:8px;padding:3px 8px;color:#40516e}
+.device p{margin:0}
+
+/* Tables, chat, misc */
+table{border-collapse:collapse;width:100%;font-size:13px;display:block;overflow-x:auto}
+th,td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top;white-space:nowrap}
+th{background:#edf2fa}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f0f3f9;padding:12px;border-radius:9px}
+.msg{padding:10px 14px;border-radius:16px;max-width:88%;white-space:pre-wrap;line-height:1.45;margin:7px 0}
+.msg.user{margin-left:auto;background:var(--accent);color:white;border-bottom-right-radius:4px}.msg.assistant{background:#f2f5fb;border:1px solid var(--line);border-bottom-left-radius:4px}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:10px}
+
+/* PWA 2: phones (screens up to 600px wide, built for 360px) */
+@media(max-width:600px){
+ body{padding-bottom:calc(74px + env(safe-area-inset-bottom))}
+ main{padding:12px 13px;gap:12px}
+ .bar{padding:8px 14px}
+ button.brand{font-size:17px}.brand img{width:30px;height:30px}
+ .tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;flex:none;justify-content:space-around;gap:0;overflow:visible;background:#fff;border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+ button.tab{flex:1 1 0;min-width:0;flex-direction:column;gap:1px;padding:6px 2px;font-size:11px;border-radius:12px}
+ button.tab .ic{font-size:20px}
+ .lg{display:none}.sm{display:inline}
+ h1{font-size:23px}
+ input,select,textarea{font-size:16px}
+ button{min-height:44px}
+ .box{padding:14px;border-radius:16px}
+ .hero2{padding:24px 18px;border-radius:20px;gap:22px}
+ .hero2 p{font-size:15px}
+ .btn{flex:1 1 100%;text-align:center}
+ .sh h2{font-size:21px}
+ .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.stats strong{font-size:20px}
+ .owner{padding:20px;border-radius:18px}.owner button{flex:1 1 100%}
+ .aibar input{min-width:0}
+ #status{cursor:pointer;border:1px solid var(--line);border-radius:20px;padding:6px 10px;overflow-wrap:anywhere}
+ body.online:not(.show-server) #url,body.online:not(.show-server) #connect{display:none}
+ #chatInput,#dataQuestion,#docQuestion{flex:1 1 100%!important}
+ #tab-finder .grid:not(#deviceResults),#bizForm{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ #tab-finder label{display:flex;flex-direction:column;gap:4px;font-size:13px}
+ #tab-finder label:nth-child(n+5){grid-column:1/-1}
+ #tab-finder select,#tab-finder input,#bizForm input{width:100%;font-size:14px}
+ #deviceResults{grid-template-columns:1fr}
+ .device{padding:14px}
+ input[type=file]{width:100%;font-size:14px}
+ table input{font-size:14px}
+ .msg{max-width:94%}
+}
+</style>
+</head>
+<body>
+<header class="top"><div class="bar">
+<button class="brand" id="brandHome" aria-label="GadgetScout Kenya home"><img src="icon-192.png" alt=""><span>Gadget<b>Scout</b></span></button>
+<nav class="tabs">
+<button class="tab on" data-tab="home"><span class="ic">🏠</span><span class="lg">Home</span><span class="sm">Home</span></button>
+<button class="tab" data-tab="finder"><span class="ic">🔎</span><span class="lg">Find devices</span><span class="sm">Find</span></button>
+<button class="tab" data-tab="chat"><span class="ic">🤖</span><span class="lg">Ask AI</span><span class="sm">Ask AI</span></button>
+<button class="tab" data-tab="data"><span class="ic">🗂️</span><span class="lg">Ask database</span><span class="sm">Data</span></button>
+<button class="tab" data-tab="biz"><span class="ic">🏪</span><span class="lg">Manage listings</span><span class="sm">Listings</span></button>
+<button class="tab" data-tab="docs"><span class="ic">📄</span><span class="lg">Device documents</span><span class="sm">Docs</span></button>
+</nav>
+</div></header>
+<main>
+<div class="aibar"><span class="aitag">🤖 AI server</span>
+<input id="url" placeholder="Paste the latest Colab Cloudflare tunnel URL">
+<button id="connect">Connect AI</button><span id="status" class="muted">AI not connected — browsing still works.</span></div>
+
+<section id="tab-home" class="home">
+<div class="hero2">
+ <div>
+  <span class="eyebrow">🇰🇪 Kenya's smart device finder</span>
+  <h1>Find the right gadget for your <em>budget</em>, in seconds.</h1>
+  <p>Compare laptops, phones, tablets and smartwatches from Kenyan shops. Filter by price and what you'll use it for, or just tell our AI what you need in plain English.</p>
+  <div class="cta"><button class="btn primary" data-go="finder">Find devices</button><button class="btn ghost" data-go="chat">Ask the AI</button></div>
+  <ul class="trust"><li>Prices in KSh</li><li>New, refurbished and used</li><li>Installs on your phone</li></ul>
+ </div>
+ <div>
+  <p class="paneltitle">Browse by device</p>
+  <div class="tiles">
+   <button class="tile" data-go="finder" data-cat="Laptop"><span class="ti">💻</span><strong>Laptops</strong><small data-count="Laptop">– listings</small></button>
+   <button class="tile" data-go="finder" data-cat="Phone"><span class="ti">📱</span><strong>Phones</strong><small data-count="Phone">– listings</small></button>
+   <button class="tile" data-go="finder" data-cat="Tablet"><span class="ti">📲</span><strong>Tablets</strong><small data-count="Tablet">– listings</small></button>
+   <button class="tile" data-go="finder" data-cat="Smartwatch"><span class="ti">⌚</span><strong>Smartwatches</strong><small data-count="Smartwatch">– listings</small></button>
+  </div>
+ </div>
+</div>
+
+<div class="stats" style="margin-top:18px">
+ <div><strong id="stListings">–</strong><span>sample listings</span></div>
+ <div><strong id="stBrands">–</strong><span>brands</span></div>
+ <div><strong id="stFrom">–</strong><span>cheapest price</span></div>
+ <div><strong>4</strong><span>device types</span></div>
+</div>
+
+<div class="sh"><h2>What GadgetScout does</h2><p>Everything you need to choose a device, in one place.</p></div>
+<div class="svc" style="margin-top:12px">
+ <div class="card"><div class="ci">🔎</div><h3>Find devices</h3><p>Filter by device type, budget, brand, condition and what you'll use it for. Sort by price and see the final price after discount.</p><button class="go" data-go="finder">Start searching →</button></div>
+ <div class="card"><div class="ci">🤖</div><h3>Ask the AI</h3><p>Describe what you need, like "a laptop for programming under KSh 45,000", and get recommendations from the listings.</p><button class="go" data-go="chat">Chat with the AI →</button></div>
+ <div class="card"><div class="ci">🗂️</div><h3>Ask the database</h3><p>Ask questions about the listings, such as the cheapest phone with 256 GB. The AI writes the database query and shows its working.</p><button class="go" data-go="data">Ask a question →</button></div>
+ <div class="card"><div class="ci">🏪</div><h3>Manage listings</h3><p>Shop owners can add, edit and delete listings, then download them as a CSV file. Changes are saved on your device.</p><button class="go" data-go="biz">Manage listings →</button></div>
+ <div class="card" id="svcDocs"><div class="ci">📄</div><h3>Device documents</h3><p>Upload spec sheets, warranty details or shop policies and ask questions about them.</p><button class="go" data-go="docs">Open documents →</button></div>
+ <div class="card"><div class="ci">📲</div><h3>Works like an app</h3><p>Add GadgetScout to your phone's home screen. It opens fast, and you can browse your saved listings even without internet.</p></div>
+</div>
+
+<div class="sh"><h2>How it works</h2><p>Three steps from "I need a device" to a good deal.</p></div>
+<div class="steps" style="margin-top:12px">
+ <div class="step"><h3>Tell us what you need</h3><p>Pick a device type, set your budget and say what you'll use it for. Or just type it in your own words.</p></div>
+ <div class="step"><h3>Compare your matches</h3><p>See the final price, storage, RAM, battery, condition and warranty for each device in one list.</p></div>
+ <div class="step"><h3>Check before you buy</h3><p>Contact the seller to confirm price, stock and condition before you pay. Listings here are samples, not live offers.</p></div>
+</div>
+
+<div class="tips" style="margin-top:18px">
+ <h2>Buying a device safely</h2>
+ <ul>
+  <li>Check the exact model number, storage and RAM.</li>
+  <li>Test the screen, ports, charger and battery health.</li>
+  <li>Ask about the warranty and the return policy.</li>
+  <li>Get a written receipt from the seller.</li>
+  <li>For refurbished or used devices, ask what has been repaired.</li>
+  <li>Check network compatibility on phones and tablets.</li>
+ </ul>
+</div>
+
+<div class="owner" style="margin-top:18px">
+ <div><h2>Run a shop?</h2><p>Add your own devices and prices, edit them any time, and download your listings as a CSV file.</p></div>
+ <button class="btn primary" data-go="biz">Manage your listings</button>
+</div>
+</section>
+
+<section id="tab-finder" class="box hidden">
+<h2>Find your device</h2>
+<div class="grid">
+<label>Device type<select id="category"><option value="all">All devices</option><option>Laptop</option><option>Phone</option><option>Tablet</option><option>Smartwatch</option></select></label>
+<label>Maximum budget (KSh)<input id="budget" type="number" min="0" placeholder="e.g. 50000"></label>
+<label>Brand<select id="brand"><option value="all">Any brand</option></select></label>
+<label>Condition<select id="condition"><option value="all">Any condition</option><option>New</option><option>Refurbished</option><option>Used</option></select></label>
+<label>What will you use it for?<select id="usecase"><option value="all">Any use</option><option>School</option><option>Programming</option><option>Gaming</option><option>Photography</option><option>Everyday</option><option>Fitness</option><option>Work</option></select></label>
+<label>Sort by<select id="sort"><option value="price">Lowest price first</option><option value="price_desc">Highest price first</option><option value="name">Name A–Z</option></select></label>
+</div>
+<div class="row" style="margin:14px 0"><button id="find">Find matching devices</button><button class="plain" id="reset">Reset filters</button><span id="resultCount" class="muted"></span></div>
+<div id="deviceResults" class="grid"></div>
+<p class="muted">Sample listings are for demonstrating the app, not verified live shop offers. Contact a seller to confirm price, stock, warranty and condition before buying.</p>
+</section>
+
+<section id="tab-chat" class="box hidden">
+<h2>Ask GadgetScout AI</h2><p class="muted">Ask in plain English. Example: “I need a laptop for programming and school under KSh 45,000.” AI uses the device listings loaded in the database.</p>
+<div class="suggest">
+<button data-q="I need a laptop for programming and school under KSh 45,000" data-into="chatInput" data-send="chatSend">💻 Laptop for coding under 45k</button>
+<button data-q="Which phone has the best camera under KSh 55,000?" data-into="chatInput" data-send="chatSend">📱 Best camera phone</button>
+<button data-q="I need a cheap tablet for school" data-into="chatInput" data-send="chatSend">📲 Tablet for school</button>
+<button data-q="Which smartwatch is best for fitness?" data-into="chatInput" data-send="chatSend">⌚ Fitness watch</button>
+</div>
+<div id="chatlog"></div>
+<div class="row"><textarea id="chatInput" rows="2" style="flex:1" placeholder="Tell me what device you need..."></textarea><button id="chatSend">Send</button></div>
+</section>
+
+<section id="tab-data" class="box hidden">
+<h2>Ask the device database</h2>
+<div class="row"><input type="file" id="csvFile" accept=".csv,.txt"><button class="plain" id="csvSample">Load sample listings</button><span id="tableInfo" class="muted">Loading sample data…</span></div>
+<div class="suggest">
+<button data-q="Show laptops under 60000 KSh" data-into="dataQuestion" data-send="dataAsk">Laptops under 60,000</button>
+<button data-q="Cheapest phone with 256 GB storage" data-into="dataQuestion" data-send="dataAsk">Cheapest 256 GB phone</button>
+<button data-q="Which devices have the best battery life?" data-into="dataQuestion" data-send="dataAsk">Best battery life</button>
+</div>
+<details style="margin:10px 0"><summary class="muted">Database rules</summary><textarea id="rules" rows="4"></textarea></details>
+<div class="row"><input id="dataQuestion" style="flex:1" placeholder="e.g. Show laptops under 60000 KSh"><button id="dataAsk">Ask database</button></div>
+<p id="dataAnswer" class="out"></p><pre id="dataSql" class="hidden"></pre><div id="dataRows"></div>
+</section>
+
+<section id="tab-biz" class="box hidden">
+<h2>Manage device listings</h2><p class="muted">Add, edit or delete sample shop listings. Changes are saved in this browser on this laptop.</p>
+<h3>Add a device listing</h3><div id="bizForm" class="grid"></div>
+<div class="row" style="margin-top:10px"><button id="bizAdd">Add listing</button><button class="plain" id="bizDownload">Download CSV</button><span id="bizStatus" class="muted"></span></div>
+<h3>All listings <span class="muted">(edit a row, then press Save)</span></h3><div id="bizTable"></div>
+</section>
+
+<section id="tab-docs" class="box hidden">
+<h2>Ask device documents</h2><p class="muted">Upload text, Markdown or PDF spec sheets, warranty information or shop policies. The AI answers using the uploaded documents.</p>
+<div class="row"><input type="file" id="docFiles" multiple accept=".txt,.md,.pdf"><button class="plain" id="docSample">Load sample device guide</button></div>
+<p id="docList" class="muted">No documents yet.</p>
+<div class="row"><input id="docQuestion" style="flex:1" placeholder="Ask about a document"><button id="docAsk">Ask</button></div>
+<p id="docAnswer" class="out"></p><div id="docPassages"></div>
+</section>
+<footer>GadgetScout Kenya • Built with the NAIROlab AI core • Verify all seller information independently.</footer>
+</main>
+<script>
+/* ═══════════════════════════ NAIROLAB CORE — START ═══════════════════════════
+   Shared functions for NAIROlab apps (core v2). Don't edit this block: build on it. */
+const AI = (() => {
+  let BASE = "";
+  const STORE_KEY = "nairolab_table:" + location.pathname.replace(/index\.html$/, "");   // one saved table per app
+  const SQLJS_FILES = "https://cdn.jsdelivr.net/npm/sql.js@1.10.3/dist/";
+  const settings = { chatModel: "qwen3:8b", temperature: 0.2, think: false };   // think: reason before answering (slower)
+
+  // ── Talking to the server ──────────────────────────────────────────────
+  async function request(path, body) {
+    if (!BASE) throw new Error("Not connected. Paste the tunnel URL and press Connect.");
+    const options = body === undefined ? {} :
+      { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
+    const reply = await fetch(BASE + path, options);
+    if (!reply.ok) throw new Error("HTTP " + reply.status + " from " + path + ": " + (await reply.text()).slice(0, 200));
+    return reply;
+  }
+
+  async function connect(url) {
+    const clean = String(url || "").trim().replace(/\/+$/, "");
+    if (!/^https?:\/\//.test(clean)) throw new Error("The URL must start with https://");
+    BASE = clean;
+    try {
+      const data = await (await request("/api/tags")).json();
+      return data.models.map((m) => m.name);
+    } catch (error) { BASE = ""; throw error; }
+  }
+
+  function cleanUp(text) {             // remove <think>…</think> in case thinking wasn't switched off
+    return text.replace(/<think>[\s\S]*?(<\/think>|$)/g, "").trim();
+  }
+
+  // onThinking(textSoFar) streams the model's reasoning when thinking is on
+  async function chat(messages, { system, onToken, onThinking, think = settings.think } = {}) {
+    const all = system ? [{ role: "system", content: system }, ...messages] : messages;
+    const reply = await request("/api/chat", {
+      model: settings.chatModel, messages: all, stream: true, think: Boolean(think),
+      options: { temperature: settings.temperature },
+    });
+    const reader = reply.body.getReader();          // Ollama sends one JSON object per line
+    const decoder = new TextDecoder();
+    let pending = "", text = "", thinking = "";
+    const take = (line) => {
+      if (!line.trim()) return;
+      const chunk = JSON.parse(line);
+      if (chunk.error) throw new Error(chunk.error);
+      const message = chunk.message || {};
+      if (message.thinking) { thinking += message.thinking; if (onThinking) onThinking(thinking); }
+      text += message.content || "";
+      if (message.content && onToken) onToken(cleanUp(text));
+    };
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      pending += decoder.decode(value, { stream: true });
+      const lines = pending.split("\n");
+      pending = lines.pop();
+      lines.forEach(take);
+    }
+    take(pending);
+    return cleanUp(text);
+  }
+
+  const ask = (prompt, options) => chat([{ role: "user", content: prompt }], options);
+
+  function explain(error) {
+    const text = String((error && error.message) || error);
+    if (/Failed to fetch|NetworkError|Load failed|fetch failed/.test(text))
+      return "Could not reach the server. Check the URL, that the Colab cell is still running, and that this is the newest tunnel URL.";
+    if (text.includes("HTTP 403")) return "The server refused the request (403). Check the Colab notebook's OLLAMA_ORIGINS and host-header settings.";
+    if (/model .*not found/i.test(text)) return "The server doesn't have that model. Pull it in Colab first. (" + text + ")";
+    return text;
+  }
+
+  // ── SQL: one table in an SQLite database inside the browser ────────────
+  const sql = {
+    SQL: null, db: null, table: null, columns: [], types: [], numberColumns: [], source: "", computed: {},
+    exampleRows: 0,       // rows of real data shown to the AI. Small models tend to copy them as filters, so 0 by default.
+
+    // Open the page's catalogue. Edits saved on this laptop are kept, unless the page's CSV has changed.
+    // computed = { column_name: "SQL formula" } adds columns SQLite works out from the others.
+    async open(tableName, csvText, { computed = {} } = {}) {
+      this.computed = computed;
+      const source = fingerprint(csvText);
+      let saved = null;
+      try { saved = JSON.parse(localStorage.getItem(STORE_KEY)); } catch (e) {}
+      if (saved && saved.table === tableName && saved.source === source) {
+        try { return { ...(await this.loadCSV(tableName, saved.csv, source)), restored: true }; } catch (e) {}
+      }
+      return { ...(await this.loadCSV(tableName, csvText, source)), restored: false };
+    },
+
+    async loadCSV(tableName, csvText, source = fingerprint(csvText)) {
+      if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(tableName)) throw new Error("Table name: letters, digits and _ only.");
+      if (!this.SQL) this.SQL = await initSqlJs({ locateFile: (file) => SQLJS_FILES + file });
+      const lines = csvText.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      if (lines.length < 2) throw new Error("The CSV needs a header line and at least one row.");
+      const columns = lines[0].split(",").map((c) => c.trim().toLowerCase().replace(/[^a-z0-9_]+/g, "_"));
+      const rows = lines.slice(1).map((l) => l.split(",").map((v) => v.trim()));
+      const bad = rows.findIndex((r) => r.length !== columns.length);
+      if (bad >= 0) throw new Error("Row " + (bad + 2) + " has " + rows[bad].length + " values, but there are " + columns.length + " columns.");
+
+      const isNumber = (v) => /^-?\d+(\.\d+)?$/.test(v);
+      const types = columns.map((_, i) => {
+        const values = rows.map((r) => r[i]).filter((v) => v !== "");
+        if (values.length && values.every((v) => /^-?\d+$/.test(v))) return "INTEGER";
+        if (values.length && values.every(isNumber)) return "REAL";
+        return "TEXT";
+      });
+
+      this.db = new this.SQL.Database();
+      this.db.run("CREATE TABLE " + tableName + " (" + columns.map((c, i) => c + " " + types[i]).join(", ") + ")");
+      this.table = tableName;
+      this.source = source;
+      this.columns = columns;
+      this.types = types;
+      this.numberColumns = columns.filter((_, i) => types[i] !== "TEXT");
+      const marks = columns.map(() => "?").join(", ");
+      for (const r of rows) this.db.run("INSERT INTO " + tableName + " (" + columns.join(", ") + ") VALUES (" + marks + ")", this.convert(r));
+      for (const [name, formula] of Object.entries(this.computed)) {     // e.g. final_price from price and discount
+        if (!/^[a-z_][a-z0-9_]*$/.test(name)) throw new Error("Computed column names: lower-case letters, digits and _ only.");
+        try { this.db.run("ALTER TABLE " + tableName + " ADD COLUMN " + name + " REAL GENERATED ALWAYS AS (" + formula + ") VIRTUAL"); }
+        catch (error) { throw new Error("Computed column " + name + ": " + error.message); }
+      }
+      this.save();
+      return { columns, rowCount: rows.length };
+    },
+
+    // Turn typed-in text into the right kind of value for each column (or stop with a clear message)
+    convert(values) {
+      if (values.length !== this.columns.length) throw new Error("Expected " + this.columns.length + " values.");
+      return values.map((value, i) => {
+        const v = String(value ?? "").trim();
+        if (v.includes(",")) throw new Error(this.columns[i] + ": commas aren't allowed in values.");
+        if (v === "") return null;
+        if (this.types[i] === "TEXT") return v;
+        if (!/^-?\d+(\.\d+)?$/.test(v)) throw new Error(this.columns[i] + " must be a number.");
+        return Number(v);
+      });
+    },
+
+    // ── Business edits: the page's own SQL, never the model's ──
+    rows() {                                  // every row, with SQLite's row id for editing and deleting
+      if (!this.db) return { columns: [], ids: [], rows: [] };
+      const res = this.db.exec("SELECT rowid, " + this.columns.join(", ") + " FROM " + this.table);
+      const values = res.length ? res[0].values : [];
+      return { columns: this.columns, ids: values.map((r) => r[0]), rows: values.map((r) => r.slice(1)) };
+    },
+    addRow(values) {
+      if (!this.db) throw new Error("No table yet. Load a CSV first.");
+      this.db.run("INSERT INTO " + this.table + " (" + this.columns.join(", ") + ") VALUES (" + this.columns.map(() => "?").join(", ") + ")", this.convert(values));
+      this.save();
+    },
+    updateRow(id, values) {
+      this.db.run("UPDATE " + this.table + " SET " + this.columns.map((c) => c + " = ?").join(", ") + " WHERE rowid = ?",
+                  [...this.convert(values), id]);
+      this.save();
+    },
+    deleteRow(id) {
+      this.db.run("DELETE FROM " + this.table + " WHERE rowid = ?", [id]);
+      this.save();
+    },
+    toCSV() {
+      const { columns, rows } = this.rows();
+      return [columns.join(", "), ...rows.map((r) => r.map((v) => v ?? "").join(", "))].join("\n");
+    },
+
+    // ── Saved on this laptop, so a page refresh keeps the data ──
+    save() {
+      try { localStorage.setItem(STORE_KEY, JSON.stringify({ table: this.table, source: this.source, csv: this.toCSV() })); } catch (e) {}
+    },
+    async restore() {                          // reload the saved table, if there is one
+      let saved = null;
+      try { saved = JSON.parse(localStorage.getItem(STORE_KEY)); } catch (e) {}
+      if (!saved || !saved.table) return null;
+      try { return await this.loadCSV(saved.table, saved.csv, saved.source); } catch (e) { return null; }   // e.g. every row was deleted
+    },
+    forget() {
+      try { localStorage.removeItem(STORE_KEY); } catch (e) {}
+      this.db = null; this.table = null; this.columns = []; this.types = []; this.numberColumns = [];
+    },
+
+    run(query) {
+      if (!this.db) throw new Error("No table yet. Load a CSV first.");
+      if (!isSingleSelect(query)) throw new Error("Blocked: only a single SELECT query is allowed.");
+      this.db.exec("PRAGMA query_only = 1");               // the database refuses any change
+      try {
+        const result = this.db.exec(query);
+        return result.length ? { columns: result[0].columns, rows: result[0].values } : { columns: [], rows: [] };
+      } finally {
+        this.db.exec("PRAGMA query_only = 0");
+      }
+    },
+
+    describe() {
+      if (!this.db) return "";
+      const schema = this.db.exec("SELECT sql FROM sqlite_master WHERE name = '" + this.table + "'")[0].values[0][0];
+      const lines = [schema, ""];
+      if (this.exampleRows > 0) {
+        const sample = this.db.exec("SELECT * FROM " + this.table + " LIMIT " + Number(this.exampleRows))[0];
+        if (sample) lines.push("Example rows (they show the format only, not what the customer wants):",
+                               sample.columns.join(" | "), ...sample.values.map((r) => r.join(" | ")), "");
+      }
+      for (const c of this.columns) {
+        if (this.numberColumns.includes(c)) continue;
+        const res = this.db.exec("SELECT DISTINCT " + c + " FROM " + this.table + " WHERE " + c + " IS NOT NULL LIMIT 16");
+        const values = res.length ? res[0].values.map((v) => v[0]) : [];
+        if (values.length && values.length <= 15) lines.push("Values in " + c + ": " + values.sort().join(", "));
+      }
+      return lines.join("\n");
+    },
+
+    // Thinking (AI.settings.think) is used for writing the SQL, the hard step. The summary never thinks.
+    async answer(question, { rules = "", onToken, onThinking, wholeRows = false } = {}) {
+      const whole = wholeRows ? "\n- Start the query with SELECT * so every column is returned." : "";
+      if (!this.db) return { sql: "", columns: [], rows: [], answer: "", error: "No table yet. Load a CSV first." };
+      const reply = await ask(`You write SQLite queries.
+The table:
+${this.describe()}
+
+Rules:
+${rules}
+- Today's date is ${new Date().toISOString().slice(0, 10)}.
+- Match text with LIKE so capital letters and spelling slips still match.
+- Use only the columns listed in the table above.
+- Only add conditions that the question asks for.
+- Return at most 20 rows.${whole}
+- Reply with ONE SQLite SELECT query and nothing else.
+
+Question: ${question}`, { onThinking });                                    // 1. the model writes SQL
+      const query = extractSQL(reply);
+      let result;
+      try { result = this.run(query); }                                     // 2. the app runs it, read-only
+      catch (error) { return { sql: query, columns: [], rows: [], answer: "", error: String(error.message || error) }; }
+      if (!result.rows.length) return { sql: query, ...result, answer: "No matches.", error: "" };
+      const table = [result.columns.join(" | "), ...result.rows.map((r) => r.join(" | "))].join("\n");
+      const answer = await ask(`Question: ${question}
+Results from the database:
+${table}
+
+Using only these results, answer in 2-3 short, friendly sentences.`, { onToken, think: false });   // 3. the model sums up
+      return { sql: query, ...result, answer, error: "" };
+    },
+  };
+
+  function fingerprint(text) {               // a short code that changes whenever the text changes
+    let h = 5381;
+    for (let i = 0; i < text.length; i++) h = ((h * 33) ^ text.charCodeAt(i)) >>> 0;
+    return h.toString(36) + "-" + text.length;
+  }
+
+  function extractSQL(text) {
+    const fenced = text.match(/```(?:sql)?\s*([\s\S]*?)```/i);
+    return (fenced ? fenced[1] : text).trim().replace(/;\s*$/, "").trim();
+  }
+  function isSingleSelect(query) {
+    const first = (query.trim().split(/\s+/)[0] || "").toUpperCase();
+    return (first === "SELECT" || first === "WITH") && !query.includes(";");
+  }
+
+  return { settings, connect, chat, ask, explain, sql, extractSQL, isSingleSelect };
+})();
+/* ════════════════════════════ NAIROLAB CORE — END ════════════════════════════ */
+</script>
+<script>
+const $ = id => document.getElementById(id);
+const SAMPLE_CSV = `category,brand,model,price_ksh,condition,storage_gb,ram_gb,battery_hours,use_case,shop,area,warranty_months,discount_percent
+Laptop,Lenovo,ThinkPad T480,38000,Refurbished,256,8,8,Programming,Demo Tech Store,Nairobi,3,0
+Laptop,HP,EliteBook 840 G5,42000,Refurbished,256,8,7,School,Demo Tech Store,Nairobi,3,5
+Laptop,Dell,Latitude 5400,46500,Used,512,16,8,Work,Sample Gadgets,Nairobi,1,0
+Laptop,Acer,Aspire 5,65000,New,512,8,9,School,Sample Gadgets,Nairobi,12,5
+Phone,Samsung,Galaxy A15 4G,22000,New,128,4,12,Everyday,Demo Mobiles,Nairobi,12,10
+Phone,Samsung,Galaxy A25 5G,31500,New,128,6,14,Everyday,Demo Mobiles,Nairobi,12,0
+Phone,Apple,iPhone 11,42000,Refurbished,128,4,10,Photography,Demo Mobiles,Nairobi,3,0
+Phone,Apple,iPhone 13,68000,Refurbished,128,4,10,Photography,Demo Mobiles,Nairobi,3,5
+Phone,Tecno,Spark 20 Pro,18500,New,256,8,10,Everyday,Sample Gadgets,Nairobi,12,10
+Phone,Tecno,Camon 30,26500,New,256,8,12,Photography,Sample Gadgets,Nairobi,12,0
+Phone,Infinix,Hot 40 Pro,20500,New,256,8,10,Gaming,Sample Gadgets,Nairobi,12,0
+Phone,Infinix,Note 40,28500,New,256,8,14,Gaming,Sample Gadgets,Nairobi,12,5
+Phone,Xiaomi,Redmi Note 13,26000,New,256,8,14,Everyday,Demo Mobiles,Nairobi,12,0
+Phone,Google,Pixel 7,52000,Refurbished,128,8,10,Photography,Demo Mobiles,Nairobi,3,0
+Tablet,Lenovo,Tab M10,26000,New,128,4,10,School,Demo Tech Store,Nairobi,12,0
+Tablet,Samsung,Galaxy Tab A9,24500,New,64,4,9,School,Demo Mobiles,Nairobi,12,5
+Smartwatch,Xiaomi,Redmi Watch 4,12500,New,0,0,20,Fitness,Sample Gadgets,Nairobi,12,0
+Smartwatch,Huawei,Band 8,6500,New,0,0,14,Fitness,Demo Tech Store,Nairobi,6,0`;
+const SAMPLE_DOC = `# Gadget buying guide
+Before buying a device, compare the exact model number, storage, RAM, battery condition, warranty and return policy.
+For laptops used for programming or school, check keyboard condition, screen, ports, charger, battery health and whether the operating system is properly licensed.
+For phones and tablets, check screen condition, cameras, charging port, network compatibility, storage and battery health.
+For smartwatches, check phone compatibility, battery life, strap condition and whether the features you need work in your region.
+Refurbished and used devices can vary in condition. Ask the seller what has been repaired and get a written receipt.
+All sample listings in GadgetScout are demonstrations, not verified current offers.`;
+$("rules").value = `- All prices are in Kenyan shillings (KSh).
+- category is Laptop, Phone, Tablet or Smartwatch.
+- price_ksh is the listed price before discount.
+- Final price = price_ksh * (1 - discount_percent / 100.0).
+- storage_gb and ram_gb are numeric; 0 means not applicable or not supplied.
+- Sample shop listings are illustrative, not verified live offers.`;
+function setStatus(t,k){$("status").textContent=t;$("status").className=k||"muted"}
+function showTable(target,columns,rows){const table=document.createElement("table");const head=table.insertRow();columns.forEach(c=>{const th=document.createElement("th");th.textContent=c;head.appendChild(th)});rows.forEach(r=>{const tr=table.insertRow();r.forEach(v=>{tr.insertCell().textContent=v??""})});target.replaceChildren(table)}
+const CATEGORY_ICONS={Laptop:"💻",Phone:"📱",Tablet:"📲",Smartwatch:"⌚"};
+function money(v){return "KSh "+Number(v||0).toLocaleString("en-KE")}
+function getRows(){return AI.sql.rows()}
+function renderDevices(){
+ const {columns,rows}=getRows();if(!columns.length){$("deviceResults").textContent="Load device listings in the Ask database tab.";return}
+ const idx=Object.fromEntries(columns.map((c,i)=>[c,i]));
+ const cat=$("category").value,brand=$("brand").value,cond=$("condition").value,use=$("usecase").value,budget=Number($("budget").value||0);
+ let found=rows.map(r=>Object.fromEntries(columns.map((c,i)=>[c,r[i]]))).filter(d=>
+ (cat==="all"||d.category===cat)&&(brand==="all"||d.brand===brand)&&(cond==="all"||d.condition===cond)&&(use==="all"||d.use_case===use)&&(!budget||Number(d.price_ksh)<=budget));
+ const sort=$("sort").value;if(sort==="price")found.sort((a,b)=>a.price_ksh-b.price_ksh);if(sort==="price_desc")found.sort((a,b)=>b.price_ksh-a.price_ksh);if(sort==="name")found.sort((a,b)=>(a.brand+" "+a.model).localeCompare(b.brand+" "+b.model));
+ $("resultCount").textContent=found.length+" matching device(s)";
+ const target=$("deviceResults");target.replaceChildren();
+ if(!found.length){target.textContent="No matching devices. Try increasing your budget or changing a filter.";return}
+ found.forEach(d=>{const card=document.createElement("article");card.className="device";
+ const top=document.createElement("div");top.className="dtop";
+ const ic=document.createElement("span");ic.className="dic";ic.textContent=CATEGORY_ICONS[d.category]||"📦";
+ const cond=document.createElement("span");cond.className="pill cond-"+String(d.condition).toLowerCase();cond.textContent=d.condition;
+ top.append(ic,cond);
+ const title=document.createElement("h3");title.textContent=d.brand+" "+d.model;
+ const disc=Number(d.discount_percent||0);
+ const price=document.createElement("div");price.className="price";const final=Number(d.price_ksh)*(1-disc/100);price.textContent=money(final);
+ if(disc>0){const was=document.createElement("span");was.className="was";was.textContent=money(d.price_ksh);const off=document.createElement("span");off.className="off";off.textContent="-"+disc+"%";price.append(was,off)}
+ const tags=document.createElement("div");tags.className="specs";[d.category,d.use_case].forEach(v=>{const x=document.createElement("span");x.className="pill";x.textContent=v;tags.append(x)});
+ const specs=document.createElement("div");specs.className="specs";
+ [[d.storage_gb,"GB storage"],[d.ram_gb,"GB RAM"],[d.battery_hours,"hrs battery"]].forEach(([n,label])=>{if(Number(n)>0){const x=document.createElement("span");x.className="spec";x.textContent=n+" "+label;specs.append(x)}});
+ const shop=document.createElement("p");shop.className="muted";shop.textContent=`${d.shop} • ${d.area} • Warranty: ${d.warranty_months||0} months`;
+ card.append(top,title,price,tags,specs,shop);target.append(card);
+ });
+ const brands=[...new Set(rows.map(r=>r[idx.brand]).filter(Boolean))].sort();const sel=$("brand"),old=sel.value;sel.replaceChildren(new Option("Any brand","all"),...brands.map(b=>new Option(b,b)));sel.value=brands.includes(old)?old:"all";
+}
+["category","budget","brand","condition","usecase","sort"].forEach(id=>$(id).addEventListener("change",renderDevices));
+$("find").onclick=renderDevices;$("reset").onclick=()=>{["category","brand","condition","usecase","sort"].forEach(id=>$(id).value=id==="category"||id==="brand"||id==="condition"||id==="usecase"?"all":"price");$("budget").value="";renderDevices()};
+// PWA 5: the AI server. The tunnel URL changes every Colab session.
+// It comes from the QR code (?server=...), or the last URL that worked, or the URL box.
+async function connectTo(url){
+ setStatus("Connecting…");
+ try{
+  const models=await AI.connect(url);
+  $("url").value=url.trim();
+  try{localStorage.setItem("ollama_url",url.trim())}catch(e){}
+  setStatus("Connected: "+models.join(", "),"good");
+  document.body.classList.add("online");document.body.classList.remove("show-server");
+  return true;
+ }catch(e){
+  setStatus(AI.explain(e),"bad");
+  document.body.classList.remove("online");
+  return false;
+ }
+}
+// A new tunnel can take a few seconds before a phone can reach it, so the QR link tries 4 times, 5 s apart.
+// Its address is saved straight away: it is the newest one, even if it isn't reachable yet.
+async function connectFromLink(url){
+ try{localStorage.setItem("ollama_url",url.trim())}catch(e){}
+ for(let attempt=1;attempt<=4;attempt++){
+  if(await connectTo(url))return;
+  if(attempt<4){setStatus("Retrying…");await new Promise(wait=>setTimeout(wait,5000))}
+ }
+}
+$("connect").onclick=()=>connectTo($("url").value);
+$("status").onclick=()=>document.body.classList.toggle("show-server");
+const fromLink=new URLSearchParams(location.search).get("server");
+let lastURL="";try{lastURL=localStorage.getItem("ollama_url")||""}catch(e){}
+$("url").value=fromLink||lastURL;
+if(fromLink){history.replaceState(null,"",location.pathname);connectFromLink(fromLink)}
+else if(lastURL)connectTo(lastURL);
+function showTab(name){document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("on",x.dataset.tab===name));["home","finder","chat","data","biz","docs"].forEach(t=>$("tab-"+t).classList.toggle("hidden",t!==name));if(name==="biz")showBusinesses();if(name==="finder")renderDevices();window.scrollTo(0,0)}
+// PWA 4: the phone's Back button returns to the Home page instead of closing the app
+function openTab(name){
+ const away=history.state&&history.state.tab;
+ if(name==="home"){if(away){history.back();return}}
+ else if(away)history.replaceState({tab:name},"");
+ else history.pushState({tab:name},"");
+ showTab(name);
+}
+window.addEventListener("popstate",()=>showTab("home"));
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>openTab(b.dataset.tab));
+const chatHistory=[];
+function bubble(role,text){const d=document.createElement("div");d.className="msg "+role;d.textContent=text;$("chatlog").append(d);return d}
+$("chatSend").onclick=async()=>{const q=$("chatInput").value.trim();if(!q)return;$("chatInput").value="";bubble("user",q);chatHistory.push({role:"user",content:q});const reply=bubble("assistant","Thinking…");
+try{const data=AI.sql.rows();const context=data.columns.length?`Current device listings (CSV):\n${[data.columns.join(","),...data.rows.map(r=>r.join(","))].join("\n")}`:"No device database loaded.";
+const system=`You are GadgetScout, a helpful Kenya-focused device finder. Recommend devices based on budget, category and use. Use only the supplied listings for exact prices and availability. Clearly say when the listings do not contain a suitable device. Prices are KSh. Sample listings are not verified live offers. Encourage checking condition, warranty and seller before purchase. Keep answers clear and concise.\n${context}`;
+const answer=await AI.chat(chatHistory,{system,onToken:t=>reply.textContent=t||"Thinking…"});reply.textContent=answer;chatHistory.push({role:"assistant",content:answer})}catch(e){reply.textContent=AI.explain(e);chatHistory.pop()}};
+function renderHome(){
+ const {columns,rows}=AI.sql.rows();if(!columns.length)return;
+ const i=Object.fromEntries(columns.map((c,n)=>[c,n]));
+ const prices=rows.map(r=>Number(r[i.price_ksh])*(1-Number(r[i.discount_percent]||0)/100)).filter(n=>n>0);
+ $("stListings").textContent=rows.length;
+ $("stBrands").textContent=new Set(rows.map(r=>r[i.brand]).filter(Boolean)).size;
+ $("stFrom").textContent=prices.length?money(Math.min(...prices)):"–";
+ document.querySelectorAll("[data-count]").forEach(el=>{el.textContent=rows.filter(r=>r[i.category]===el.dataset.count).length+" listings"});
+}
+function tableInfo(){const {columns,rows}=AI.sql.rows();$("tableInfo").textContent=columns.length?`Table '${AI.sql.table}': ${rows.length} listings • ${columns.join(", ")}`:"No device table loaded.";renderHome()}
+async function loadData(csv){try{await AI.sql.loadCSV("devices",csv);tableInfo();renderDevices()}catch(e){$("tableInfo").textContent=AI.explain(e)}}
+AI.sql.restore().then(r=>{
+ const required=["category","brand","model","price_ksh","condition","storage_gb","ram_gb","battery_hours","use_case","shop","area","warranty_months","discount_percent"];
+ const saved=AI.sql.rows();
+ const validSchema=required.every(c=>saved.columns.includes(c));
+ const allowedCategories=["Laptop","Phone","Tablet","Smartwatch"];
+ const validCategories=validSchema && saved.rows.every(row=>allowedCategories.includes(String(row[saved.columns.indexOf("category")])));
+ // If this browser previously stored an unrelated catalogue (for example shoes),
+ // replace it with GadgetScout's proper device listings.
+ if(!r || !validSchema || !validCategories) loadData(SAMPLE_CSV);
+ else {tableInfo();renderDevices()}
+});
+$("csvSample").onclick=()=>loadData(SAMPLE_CSV);
+$("csvFile").onchange=async e=>{if(e.target.files[0])await loadData(await e.target.files[0].text());e.target.value=""};
+$("dataAsk").onclick=async()=>{$("dataAnswer").textContent="Working…";$("dataRows").replaceChildren();$("dataSql").classList.add("hidden");try{const r=await AI.sql.answer($("dataQuestion").value,{rules:$("rules").value,onToken:t=>$("dataAnswer").textContent=t});$("dataAnswer").textContent=r.error||r.answer;if(r.sql){$("dataSql").textContent="SQL written by AI:\n"+r.sql;$("dataSql").classList.remove("hidden")}if(r.columns.length)showTable($("dataRows"),r.columns,r.rows)}catch(e){$("dataAnswer").textContent=AI.explain(e)}};
+function showBusinesses(){
+ const {columns,ids,rows}=AI.sql.rows();$("bizForm").replaceChildren();$("bizTable").replaceChildren();if(!columns.length){$("bizStatus").textContent="Load the sample listings first.";return}
+ columns.forEach(c=>{const input=document.createElement("input");input.placeholder=c;input.dataset.column=c;input.setAttribute("aria-label",c);$("bizForm").append(input)});
+ const table=document.createElement("table"),head=table.insertRow();[...columns,"Actions"].forEach(c=>{const th=document.createElement("th");th.textContent=c;head.append(th)});
+ rows.forEach((r,n)=>{const tr=table.insertRow(),boxes=r.map((v,i)=>{const td=tr.insertCell(),b=document.createElement("input");b.value=v??"";b.setAttribute("aria-label",columns[i]);b.style.width="130px";td.append(b);return b});const td=tr.insertCell(),save=document.createElement("button"),del=document.createElement("button");save.textContent="Save";del.textContent="Delete";del.className="plain";save.onclick=()=>edit(()=>AI.sql.updateRow(ids[n],boxes.map(b=>b.value)),"Saved.");del.onclick=()=>{if(confirm("Delete this listing?"))edit(()=>AI.sql.deleteRow(ids[n]),"Deleted.")};td.append(save," ",del)});
+ $("bizTable").append(table);
+}
+function edit(fn,msg){try{fn();showBusinesses();tableInfo();renderDevices();$("bizStatus").textContent=msg;$("bizStatus").className="good"}catch(e){$("bizStatus").textContent=AI.explain(e);$("bizStatus").className="bad"}}
+$("bizAdd").onclick=()=>{const values=[...$("bizForm").querySelectorAll("input")].map(x=>x.value);edit(()=>AI.sql.addRow(values),"Listing added.")};
+$("bizDownload").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([AI.sql.toCSV()],{type:"text/csv"}));a.download="gadgetscout_device_listings.csv";a.click();URL.revokeObjectURL(a.href)};
+function listDocs(){const docs=AI.rag.documents();$("docList").textContent=docs.length?docs.map(d=>`${d.document} (${d.passages} passages)`).join(" • "):"No documents yet."}
+async function addDoc(name,text){$("docList").textContent="Reading "+name+"…";try{await AI.rag.addDocument(name,text)}catch(e){alert(AI.explain(e))}listDocs()}
+// The core in this app has no document search (AI.rag), so switch the tab off instead of letting it fail
+if(!AI.rag){$("docList").textContent="Document search is not available in this version of the app yet.";["docFiles","docSample","docQuestion","docAsk"].forEach(id=>$(id).disabled=true)}
+$("docSample").onclick=()=>addDoc("device_buying_guide.md",SAMPLE_DOC);
+$("docFiles").onchange=async e=>{for(const f of e.target.files){try{await addDoc(f.name,await AI.readFile(f))}catch(err){alert(AI.explain(err))}}e.target.value=""};
+$("docAsk").onclick=async()=>{$("docAnswer").textContent="Searching documents…";$("docPassages").replaceChildren();try{const r=await AI.rag.answer($("docQuestion").value,{persona:"You are GadgetScout's device information assistant. Give practical, concise answers.",onToken:t=>$("docAnswer").textContent=t});$("docAnswer").textContent=r.answer;showTable($("docPassages"),["Source document","Match score","Passage"],r.passages.map(p=>[p.document,p.score,p.passage]))}catch(e){$("docAnswer").textContent=AI.explain(e)}};
+
+// Landing page: buttons that open a tab, example questions, and a welcome message
+document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{
+ if(b.dataset.cat){$("category").value=b.dataset.cat}
+ openTab(b.dataset.go);
+});
+$("brandHome").onclick=()=>openTab("home");
+document.querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>{$(b.dataset.into).value=b.dataset.q;$(b.dataset.send).click()});
+bubble("assistant","Hi! I'm GadgetScout. Tell me what you need and your budget, and I'll suggest devices from the listings.");
+if(!AI.rag)$("svcDocs").classList.add("soon");
+
+// PWA 6: the service worker makes the app installable and lets it open offline
+if("serviceWorker" in navigator&&window.isSecureContext&&location.protocol.startsWith("http"))
+ navigator.serviceWorker.register("sw.js");
+</script>
+</body>
+</html>
